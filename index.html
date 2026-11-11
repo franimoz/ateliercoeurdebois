@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr-CH">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -296,8 +296,8 @@ nav a.l[aria-current="page"]{color:var(--ring)}
 <section class="hero" id="accueil">
   <div class="hero-text">
     <p class="eyebrow" style="color:var(--sap)">Une histoire de bois</p>
-    <h1>Des créations en bois qui <em>reviennent chaque Noël</em></h1>
-    <p>Fabriquées à la main à Vétroz, en Valais.<br>Des décorations durables créées avec passion.</p>
+    <h1>Des créations en bois à Vétroz, en Valais, <em>qui reviennent chaque Noël</em></h1>
+    <p>Sapins et décorations de Noël faits main par un ancien menuisier.<br>Des pièces durables, créées avec passion.</p>
     <div class="cta">
       <a class="btn btn-primary" href="creations.html">Découvrir les créations</a>
       <a class="btn btn-ghost" href="contact.html#formCommande">Commander</a>
@@ -333,8 +333,8 @@ nav a.l[aria-current="page"]{color:var(--ring)}
   <div class="wrap">
     <div class="sec-head center" style="text-align:center">
       <p class="eyebrow">Nos créations</p>
-      <h2>Des pièces uniques à offrir ou à garder</h2>
-      <p>Sapins en lattes, sapins emboîtables, vitraux, kits de bricolage pour les enfants… tout est fait main à Vétroz.</p>
+      <h2>Nos sapins et décorations en bois</h2>
+      <p>Sapins en lattes, sapins emboîtables, vitraux, sapin boule, kits de bricolage pour les enfants : un aperçu de ce que fabrique l'atelier.</p>
     </div>
     <div class="preview">
 <a class="prv rv" href="creations.html"><div class="pimg"><img src="img/sapin-latte.jpg" alt="Deux sapins en lattes de bois clair, l'un en spirale, l'autre étagé, avec une étoile en bois" loading="lazy"></div><span>Sapin en lattes</span></a>
@@ -360,19 +360,14 @@ nav a.l[aria-current="page"]{color:var(--ring)}
   </div>
 </section>
 <!-- AVIS -->
-<section class="sec" id="avis">
+<section class="sec" id="avis" hidden>
   <div class="wrap">
     <div class="sec-head center" style="text-align:center">
       <p class="eyebrow">Avis clients</p>
       <h2>Ils ont adopté nos créations</h2>
     </div>
     <div id="avis-liste" class="reviews-grid"></div>
-    <div id="avis-vide" class="review-empty">
-      <h3 style="color:var(--bark)">Les premiers avis arrivent bientôt</h3>
-      <p>La boutique vient d'ouvrir. Vous avez reçu l'une de nos créations ? Racontez-nous votre expérience, nous publierons votre témoignage avec votre accord.</p>
-      <a class="btn btn-primary btn-sm" href="mailto:info@ateliercoeurdebois.ch?subject=Mon%20avis%20sur%20l%27Atelier%20C%C5%93ur%20de%20Bois">Donner mon avis</a>
-    </div>
-  </div>
+      </div>
 </section>
 <section class="sec" id="cta" style="padding:60px 0;background:var(--cream)">
   <div class="wrap" style="text-align:center">
@@ -428,8 +423,8 @@ var SOCIAL={facebook:"", whatsapp:""};
   // Avis
   var liste=document.getElementById('avis-liste'), vide=document.getElementById('avis-vide');
   function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML;}
-  if(!liste||!vide){}else if(AVIS.length){
-    vide.style.display='none';
+  if(!liste){}else if(AVIS.length){
+    if(vide) vide.style.display='none';var sa=document.getElementById('avis'); if(sa) sa.hidden=false;
     liste.innerHTML=AVIS.map(function(a){
       var st=''; for(var i=0;i<(a.etoiles||5);i++)st+='★';
       return '<div class="rcard rv in"><blockquote>'+esc(a.texte)+'</blockquote><div class="rstars" aria-label="'+(a.etoiles||5)+' sur 5">'+st+'</div><div class="who">'+esc(a.nom)+'<span>'+esc(a.lieu||'')+'</span></div></div>';

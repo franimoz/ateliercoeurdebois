@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr-CH">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -294,7 +294,7 @@ nav a.l[aria-current="page"]{color:var(--ring)}
   <div class="wrap">
     <div class="sec-head center" style="text-align:center">
       <p class="eyebrow">Nos créations</p>
-      <h1>Des pièces uniques à offrir ou à garder</h1>
+      <h1>Nos créations en bois, faites main à Vétroz</h1>
       <p>Chaque pièce est fabriquée à la main. Les hauteurs peuvent être adaptées sur demande, le prix est alors adapté.</p>
     </div>
     <div class="pgrid">
@@ -364,16 +364,16 @@ nav a.l[aria-current="page"]{color:var(--ring)}
           <div class="ptags"><span class="tag">Kit complet</span><span class="tag">Bois + peinture + déco</span><span class="tag">Pour les enfants</span></div>
           <h3>Kit Père Noël à faire avec vos enfants</h3>
           <div class="pprice">25 CHF <small>le kit</small></div>
-          <p>Un kit complet : le bois découpé, la peinture et la déco sont fournis. Il ne reste qu'à peindre, coller et s'amuser en famille.</p>
+          <p>Un Père Noël à peindre, coller et décorer en famille : le bois découpé, la peinture et la déco sont fournis.</p>
           <a class="btn btn-primary btn-sm" href="contact.html?r=8#formCommande" data-idx="8">Réserver</a>
         </div>
       </article>
       <article class="pcard rv">
         <div class="pimg"><img src="img/kit-sapins.jpg" alt="Petits sapins en bois clair à assembler et décorer" loading="lazy"></div>
         <div class="pbody">
-          <div class="ptags"><span class="tag">Kit complet</span><span class="tag">Bois + peinture + déco</span><span class="tag">Pour les enfants</span></div>
+          <div class="ptags"><span class="tag">Kit complet</span><span class="tag">2 hauteurs</span><span class="tag">Pour les enfants</span></div>
           <h3>Kit sapin à faire avec vos enfants</h3>
-          <p>Un kit complet : le bois découpé, la peinture et la déco sont fournis. Il ne reste qu'à peindre, coller et s'amuser en famille. Deux hauteurs au choix.</p>
+          <p>Un petit sapin à peindre et à décorer avec les enfants, en deux hauteurs au choix. Bois découpé, peinture et déco fournis.</p>
           <ul class="sizes">
             <li><span>Sapin 14 cm de haut</span><strong>20 CHF</strong><a href="contact.html?r=9#formCommande" data-idx="9">Réserver</a></li>
             <li><span>Sapin 20 cm de haut</span><strong>20 CHF</strong><a href="contact.html?r=10#formCommande" data-idx="10">Réserver</a></li>
@@ -419,7 +419,7 @@ nav a.l[aria-current="page"]{color:var(--ring)}
 <section class="sec gallery" id="galerie">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow" style="color:var(--sap)">Galerie</p>
+      <p class="eyebrow" style="color:var(--sap)">Nos sapins en bois</p>
       <h2>Dans l'atelier et à la maison</h2>
       <p>Coups d'œil à l'établi, détails du bois et créations installées.</p>
     </div>
@@ -491,8 +491,8 @@ var SOCIAL={facebook:"", whatsapp:""};
   // Avis
   var liste=document.getElementById('avis-liste'), vide=document.getElementById('avis-vide');
   function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML;}
-  if(!liste||!vide){}else if(AVIS.length){
-    vide.style.display='none';
+  if(!liste){}else if(AVIS.length){
+    if(vide) vide.style.display='none';var sa=document.getElementById('avis'); if(sa) sa.hidden=false;
     liste.innerHTML=AVIS.map(function(a){
       var st=''; for(var i=0;i<(a.etoiles||5);i++)st+='★';
       return '<div class="rcard rv in"><blockquote>'+esc(a.texte)+'</blockquote><div class="rstars" aria-label="'+(a.etoiles||5)+' sur 5">'+st+'</div><div class="who">'+esc(a.nom)+'<span>'+esc(a.lieu||'')+'</span></div></div>';

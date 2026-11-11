@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr-CH">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -400,8 +400,8 @@ var SOCIAL={facebook:"", whatsapp:""};
   // Avis
   var liste=document.getElementById('avis-liste'), vide=document.getElementById('avis-vide');
   function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML;}
-  if(!liste||!vide){}else if(AVIS.length){
-    vide.style.display='none';
+  if(!liste){}else if(AVIS.length){
+    if(vide) vide.style.display='none';var sa=document.getElementById('avis'); if(sa) sa.hidden=false;
     liste.innerHTML=AVIS.map(function(a){
       var st=''; for(var i=0;i<(a.etoiles||5);i++)st+='★';
       return '<div class="rcard rv in"><blockquote>'+esc(a.texte)+'</blockquote><div class="rstars" aria-label="'+(a.etoiles||5)+' sur 5">'+st+'</div><div class="who">'+esc(a.nom)+'<span>'+esc(a.lieu||'')+'</span></div></div>';
