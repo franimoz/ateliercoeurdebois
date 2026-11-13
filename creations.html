@@ -281,6 +281,7 @@ nav a.l[aria-current="page"]{color:var(--ring)}
     <nav id="menu" aria-label="Navigation principale">
       <a class="l" href="index.html">Accueil</a>
       <a class="l" href="creations.html" aria-current="page">Créations</a>
+      <a class="l" href="galerie.html">Galerie</a>
       <a class="l" href="a-propos.html">À propos</a>
       <a class="l" href="contact.html">Contact</a>
       <a class="btn btn-primary btn-sm" href="contact.html#formCommande">Commander</a>
@@ -298,7 +299,7 @@ nav a.l[aria-current="page"]{color:var(--ring)}
       <p>Chaque pièce est fabriquée à la main. Les hauteurs peuvent être adaptées sur demande, le prix est alors adapté.</p>
     </div>
     <div class="pgrid">
-      <article class="pcard rv">
+      <article class="pcard rv" id="sapin-lattes">
         <div class="pimg gal" role="region" aria-roledescription="carrousel" aria-label="Photos du sapin en lattes">
           <div class="gal-track" id="galLattes">
             <figure><img src="img/sapin-latte.jpg" alt="Deux sapins en lattes de bois clair avec étoile : un en spirale, un étagé"><figcaption>Formes possibles : spirale et étagé</figcaption></figure>
@@ -319,7 +320,7 @@ nav a.l[aria-current="page"]{color:var(--ring)}
           <a class="btn btn-primary btn-sm" href="contact.html?r=0#formCommande" data-idx="0">Réserver</a>
         </div>
       </article>
-      <article class="pcard rv">
+      <article class="pcard rv" id="trois-sapins">
         <div class="pimg"><img src="img/trois-sapins.jpg" alt="Trois sapins en bois brûlé de tailles différentes, emboîtés les uns dans les autres" loading="lazy"></div>
         <div class="pbody">
           <div class="ptags"><span class="tag">Lot de 3</span><span class="tag">Hauteur sur mesure</span></div>
@@ -330,7 +331,7 @@ nav a.l[aria-current="page"]{color:var(--ring)}
           <a class="btn btn-primary btn-sm" href="contact.html?r=1#formCommande" data-idx="1">Réserver</a>
         </div>
       </article>
-      <article class="pcard rv">
+      <article class="pcard rv" id="sapin-emboitable">
         <div class="pimg"><img src="img/trois-sapins.jpg" alt="Sapins en bois brûlé en trois tailles : petit, moyen et grand" loading="lazy"></div>
         <div class="pbody">
           <div class="ptags"><span class="tag">À l'unité</span><span class="tag">3 tailles</span></div>
@@ -344,7 +345,7 @@ nav a.l[aria-current="page"]{color:var(--ring)}
           <p class="sm">Autre hauteur possible sur demande.</p>
         </div>
       </article>
-      <article class="pcard rv">
+      <article class="pcard rv" id="sapin-vitraux">
         <div class="pimg"><img src="img/sapin-vitrail.jpg" alt="Sapins en bois décorés de boules en vitrail colorées, posés sur un socle" loading="lazy"></div>
         <div class="pbody">
           <div class="ptags"><span class="tag">1 sapin par pièce</span><span class="tag">Vitraux colorés</span><span class="tag">Bougie LED</span></div>
@@ -358,7 +359,7 @@ nav a.l[aria-current="page"]{color:var(--ring)}
           </ul>
         </div>
       </article>
-      <article class="pcard rv">
+      <article class="pcard rv" id="kit-pere-noel">
         <div class="pimg"><img src="img/kit-pere-noel.jpg" alt="Père Noël en bois peint en vert avec des boutons colorés" loading="lazy"></div>
         <div class="pbody">
           <div class="ptags"><span class="tag">Kit complet</span><span class="tag">Bois + peinture + déco</span><span class="tag">Pour les enfants</span></div>
@@ -368,7 +369,7 @@ nav a.l[aria-current="page"]{color:var(--ring)}
           <a class="btn btn-primary btn-sm" href="contact.html?r=8#formCommande" data-idx="8">Réserver</a>
         </div>
       </article>
-      <article class="pcard rv">
+      <article class="pcard rv" id="kit-sapin">
         <div class="pimg"><img src="img/kit-sapins.jpg" alt="Petits sapins en bois clair à assembler et décorer" loading="lazy"></div>
         <div class="pbody">
           <div class="ptags"><span class="tag">Kit complet</span><span class="tag">2 hauteurs</span><span class="tag">Pour les enfants</span></div>
@@ -380,7 +381,7 @@ nav a.l[aria-current="page"]{color:var(--ring)}
           </ul>
         </div>
       </article>
-      <article class="pcard rv">
+      <article class="pcard rv" id="sapin-gris">
         <div class="pimg"><img src="img/sapin-gris.jpg" alt="Sapin en bois peint gris usé, éclairé par une guirlande de petites lumières blanches chaudes" loading="lazy"></div>
         <div class="pbody">
           <div class="ptags"><span class="tag">Fait main</span><span class="tag">Gris usé</span><span class="tag">Éclairé</span></div>
@@ -391,7 +392,7 @@ nav a.l[aria-current="page"]{color:var(--ring)}
           <a class="btn btn-primary btn-sm" href="contact.html?r=12#formCommande" data-idx="12">Réserver</a>
         </div>
       </article>
-      <article class="pcard rv">
+      <article class="pcard rv" id="sapin-boule">
         <div class="pimg"><img src="img/sapin-boule.jpg" alt="Sapin en bois flammé aux étoiles ajourées, avec une boule rouge suspendue et une bougie sur le socle" loading="lazy"></div>
         <div class="pbody">
           <div class="ptags"><span class="tag">Fait main</span><span class="tag">Bois flammé</span><span class="tag">Bougie</span></div>
@@ -415,28 +416,7 @@ nav a.l[aria-current="page"]{color:var(--ring)}
     <p class="pnote">Prix en CHF. Frais d'emballage et de livraison en sus. Paiement par TWINT avant la livraison ou la remise de l'article.</p>
   </div>
 </section>
-<!-- GALERIE -->
-<section class="sec gallery" id="galerie">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow" style="color:var(--sap)">Nos sapins en bois</p>
-      <h2>Dans l'atelier et à la maison</h2>
-      <p>Coups d'œil à l'établi, détails du bois et créations installées.</p>
-    </div>
-    <div class="masonry">
-      <figure><img src="img/kit-atelier.jpg" alt="Pièces de bois empilées sur l'établi de l'atelier" loading="lazy"><figcaption>À l'atelier</figcaption></figure>
-      <figure><img src="img/sapin-latte-vue1.jpg" alt="Sapin en lattes installé en terrasse, avec les montagnes en arrière-plan" loading="lazy"><figcaption>Sapin en lattes, en terrasse</figcaption></figure>
-      <figure><img src="img/foret.jpg" alt="Pères Noël et sapins en bois peints et décorés, posés sur un meuble" loading="lazy"><figcaption>Une forêt de créations peintes</figcaption></figure>
-      <figure><img src="img/sapin-gris.jpg" alt="Sapin en bois gris usé éclairé" loading="lazy"><figcaption>Le sapin gris usé, éclairé</figcaption></figure>
-      <figure><img src="img/sapin-boule.jpg" alt="Sapin boule en bois flammé, avec une bougie sur le socle" loading="lazy"><figcaption>Le sapin boule, à la bougie</figcaption></figure>
-      <figure><img src="img/sapin-vitrail.jpg" alt="Sapins aux pastilles de vitrail colorées" loading="lazy"><figcaption>Les vitraux</figcaption></figure>
-      <figure><img src="img/sapin-latte-vue2.jpg" alt="Sapin en lattes, vue de trois quarts" loading="lazy"><figcaption>Sapin en lattes, vue de trois quarts</figcaption></figure>
-      <figure><img src="img/kit-sapins.jpg" alt="Petits sapins en bois clair à assembler" loading="lazy"><figcaption>Sapins prêts à décorer</figcaption></figure>
-      <figure><img src="img/sapin-latte-plie.jpg" alt="Sapin en lattes plié à plat dans un salon" loading="lazy"><figcaption>Version pliée, facile à ranger</figcaption></figure>
-      <figure><img src="img/trois-sapins.jpg" alt="Trois sapins en bois brûlé emboîtés" loading="lazy"><figcaption>Les trois sapins, gros plan</figcaption></figure>
-    </div>
-  </div>
-</section>
+<section class="sec" id="voirgalerie" style="padding:50px 0;background:var(--paper)"><div class="wrap" style="text-align:center"><h2>Plus de photos</h2><p style="margin:12px 0 22px;color:var(--muted)">Tous nos sapins et décorations en images, de l'atelier à la maison.</p><a class="btn btn-primary" href="galerie.html">Voir la galerie photos</a></div></section>
 <section class="sec" id="cta" style="padding:60px 0;background:var(--cream)">
   <div class="wrap" style="text-align:center">
     <h2>Une création vous plaît ?</h2>

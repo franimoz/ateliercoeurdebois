@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://ateliercoeurdebois.ch/</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-11-12</lastmod>
     <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-latte.jpg</image:loc><image:title>Deux sapins en lattes de bois clair, l'un en spirale, l'autre étagé, chacun couronné d'une étoile en bois</image:title></image:image>
     <image:image><image:loc>https://ateliercoeurdebois.ch/img/trois-sapins.jpg</image:loc><image:title>Trois sapins en bois brûlé de tailles différentes, emboîtés les uns dans les autres</image:title></image:image>
     <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-vitrail.jpg</image:loc><image:title>Sapins en bois décorés de boules en vitrail colorées, posés sur un socle</image:title></image:image>
@@ -13,7 +13,7 @@
   </url>
   <url>
     <loc>https://ateliercoeurdebois.ch/creations.html</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-11-12</lastmod>
     <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-latte.jpg</image:loc><image:title>Deux sapins en lattes de bois clair avec étoile : un en spirale, un étagé</image:title></image:image>
     <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-latte-vue1.jpg</image:loc><image:title>Sapin en lattes, vue de côté</image:title></image:image>
     <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-latte-vue2.jpg</image:loc><image:title>Sapin en lattes, vue de trois quarts</image:title></image:image>
@@ -25,16 +25,31 @@
     <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-gris.jpg</image:loc><image:title>Sapin en bois peint gris usé, éclairé par une guirlande de petites lumières blanches chaudes</image:title></image:image>
     <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-boule.jpg</image:loc><image:title>Sapin en bois flammé aux étoiles ajourées, avec une boule rouge suspendue et une bougie sur le socle</image:title></image:image>
     <image:image><image:loc>https://ateliercoeurdebois.ch/img/foret.jpg</image:loc><image:title>Une forêt de Pères Noël et de sapins en bois peints et décorés, posés sur un meuble</image:title></image:image>
-    <image:image><image:loc>https://ateliercoeurdebois.ch/img/kit-atelier.jpg</image:loc><image:title>Pièces de bois empilées sur l'établi de l'atelier</image:title></image:image>
+  </url>
+  <url>
+    <loc>https://ateliercoeurdebois.ch/galerie.html</loc>
+    <lastmod>2026-11-12</lastmod>
+    <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-latte.jpg</image:loc><image:title>Deux sapins en lattes de bois clair, l'un en spirale, l'autre étagé, chacun couronné d'une étoile en bois</image:title></image:image>
+    <image:image><image:loc>https://ateliercoeurdebois.ch/img/foret.jpg</image:loc><image:title>Une forêt de Pères Noël et de sapins en bois peints et décorés, posés sur un meuble</image:title></image:image>
+    <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-gris.jpg</image:loc><image:title>Sapin en bois peint gris usé, éclairé par une guirlande de petites lumières blanches chaudes</image:title></image:image>
+    <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-boule.jpg</image:loc><image:title>Sapin en bois flammé aux étoiles ajourées, avec une boule rouge suspendue et une bougie sur le socle</image:title></image:image>
+    <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-vitrail.jpg</image:loc><image:title>Sapins en bois décorés de boules en vitrail colorées, posés sur un socle</image:title></image:image>
+    <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-latte-vue1.jpg</image:loc><image:title>Sapin en lattes installé en terrasse, avec les montagnes en arrière-plan</image:title></image:image>
+    <image:image><image:loc>https://ateliercoeurdebois.ch/img/kit-atelier.jpg</image:loc><image:title>L'atelier de Vétroz : pièces de bois découpées empilées sur l'établi, et un Père Noël en bois peint</image:title></image:image>
+    <image:image><image:loc>https://ateliercoeurdebois.ch/img/trois-sapins.jpg</image:loc><image:title>Trois sapins en bois brûlé de tailles différentes, emboîtés les uns dans les autres</image:title></image:image>
+    <image:image><image:loc>https://ateliercoeurdebois.ch/img/kit-pere-noel.jpg</image:loc><image:title>Père Noël en bois peint en vert avec des boutons colorés</image:title></image:image>
+    <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-latte-vue2.jpg</image:loc><image:title>Sapin en lattes, vue de trois quarts</image:title></image:image>
+    <image:image><image:loc>https://ateliercoeurdebois.ch/img/kit-sapins.jpg</image:loc><image:title>Petits sapins en bois clair à assembler et décorer</image:title></image:image>
+    <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-latte-plie.jpg</image:loc><image:title>Sapin en lattes plié à plat, facile à ranger</image:title></image:image>
   </url>
   <url>
     <loc>https://ateliercoeurdebois.ch/a-propos.html</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-11-12</lastmod>
     <image:image><image:loc>https://ateliercoeurdebois.ch/img/kit-atelier.jpg</image:loc><image:title>L'atelier de Vétroz : pièces de bois découpées empilées sur l'établi, et un Père Noël en bois peint</image:title></image:image>
   </url>
   <url>
     <loc>https://ateliercoeurdebois.ch/contact.html</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-11-12</lastmod>
     <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-latte.jpg</image:loc><image:title>Photo : Sapin en lattes</image:title></image:image>
     <image:image><image:loc>https://ateliercoeurdebois.ch/img/trois-sapins.jpg</image:loc><image:title>Photo : Les 3 sapins emboîtables</image:title></image:image>
     <image:image><image:loc>https://ateliercoeurdebois.ch/img/sapin-vitrail.jpg</image:loc><image:title>Photo : Sapin aux vitraux – frêne</image:title></image:image>
