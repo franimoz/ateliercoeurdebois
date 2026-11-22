@@ -454,6 +454,21 @@ var SOCIAL={facebook:"", whatsapp:""};
     rr.forEach(function(v){var k=inputs[parseInt(v,10)]; if(k && !(parseInt(k.value,10)>0)){k.value=1;}});
     maj();
   }catch(e){}
+  // Le sapin supplémentaire n'existe qu'avec un kit : il apparaît seulement si un kit est commandé
+  var kit=inputs.filter(function(i){return /^Kit de bricolage/.test(i.dataset.name);})[0];
+  var sup=inputs.filter(function(i){return /^Sapin supplémentaire/.test(i.dataset.name);})[0];
+  function lienKit(){
+    if(!kit||!sup) return;
+    var row=sup.closest('.qrow'), k=parseInt(kit.value,10)>0;
+    if(!k){sup.value=0;}
+    row.style.display=k?'':'none';
+    maj();
+  }
+  if(kit&&sup){
+    if(parseInt(sup.value,10)>0 && !(parseInt(kit.value,10)>0)){kit.value=1;} // « sapin supplémentaire » demandé : on ajoute un kit
+    kit.addEventListener('input',lienKit); sup.addEventListener('input',lienKit);
+    lienKit();
+  }
   document.querySelectorAll('.qte [data-idx]').forEach(function(a){
     a.addEventListener('click',function(){
       var i=inputs[+a.dataset.idx]; if(i && !(parseInt(i.value,10)>0)){i.value=1;} maj(); err.hidden=true;
