@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atelier Cœur de Bois – Sapins de Noël en bois faits main à Vétroz</title>
-<meta name="description" content="Des créations en bois qui reviennent chaque Noël, fabriquées à la main à Vétroz, en Valais : sapins en lattes, sapins emboîtables, sapins aux vitraux, kits de bricolage pour enfants.">
+<meta name="description" content="Des créations en bois qui reviennent chaque Noël, fabriquées à la main à Vétroz, en Valais : sapins en lattes, sapins emboîtables, sapins aux vitraux, kit de bricolage de Noël pour enfants.">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://ateliercoeurdebois.ch/apple-touch-icon.png">
@@ -335,7 +335,7 @@ nav a.l[aria-current="page"]{color:var(--ring)}
     <div class="sec-head center" style="text-align:center">
       <p class="eyebrow">Nos créations</p>
       <h2>Nos sapins et décorations en bois</h2>
-      <p>Sapins en lattes, sapins emboîtables, vitraux, sapin boule, kits de bricolage pour les enfants : un aperçu de ce que fabrique l'atelier.</p>
+      <p>Sapins en lattes, sapins emboîtables, vitraux, sapin boule, un kit de bricolage de Noël pour les enfants : un aperçu de ce que fabrique l'atelier.</p>
     </div>
     <div class="preview">
 <a class="prv rv" href="creations.html"><div class="pimg"><img src="img/sapin-latte.jpg" alt="Deux sapins en lattes de bois clair, l'un en spirale, l'autre étagé, avec une étoile en bois" loading="lazy"></div><span>Sapin en lattes</span></a>
@@ -343,7 +343,7 @@ nav a.l[aria-current="page"]{color:var(--ring)}
 <a class="prv rv" href="creations.html"><div class="pimg"><img src="img/sapin-vitrail.jpg" alt="Sapins en bois décorés de boules en vitrail colorées, posés sur un socle" loading="lazy"></div><span>Sapin aux vitraux</span></a>
 <a class="prv rv" href="creations.html"><div class="pimg"><img src="img/sapin-gris.jpg" alt="Sapin en bois peint gris usé, éclairé par une guirlande de petites lumières blanches chaudes" loading="lazy"></div><span>Sapin gris usé, éclairé</span></a>
 <a class="prv rv" href="creations.html"><div class="pimg"><img src="img/sapin-boule.jpg" alt="Sapin en bois flammé aux étoiles ajourées, avec une boule rouge suspendue et une bougie sur le socle" loading="lazy"></div><span>Sapin boule</span></a>
-<a class="prv rv" href="creations.html"><div class="pimg"><img src="img/kit-pere-noel.jpg" alt="Père Noël en bois peint en vert avec des boutons colorés" loading="lazy"></div><span>Kits de bricolage pour enfants</span></a>
+<a class="prv rv" href="creations.html#kit-bricolage"><div class="pimg"><img src="img/kit-bricolage.jpg" alt="Kit de bricolage de Noël : un sapin en bois à assembler et deux Pères Noël en bois à peindre, avec peinture acrylique, pinceaux et pots, à côté de créations terminées" loading="lazy"></div><span>Kit de bricolage de Noël</span></a>
     </div>
     <p style="text-align:center;margin-top:34px"><a class="btn btn-primary" href="creations.html">Voir toutes les créations</a> <a class="btn btn-ghost" style="color:var(--bark);border-color:var(--bark)" href="galerie.html">Voir la galerie photos</a></p>
   </div>
@@ -488,7 +488,7 @@ var SOCIAL={facebook:"", whatsapp:""};
       "Nom":f('nom'),"E-mail":f('email'),"Téléphone":f('telephone'),
       "Récapitulatif":f('recapitulatif'),
       "Total estimé":document.getElementById('total').textContent,
-      "Hauteur souhaitée":f('hauteur'),"Message":f('message'),
+      "Hauteur souhaitée":f('hauteur'),"Couleurs du kit":f('couleurs'),"Message":f('message'),
       "Conditions":"J'ai lu et j'accepte les conditions"
     };
     var echec=function(){
@@ -501,8 +501,7 @@ var SOCIAL={facebook:"", whatsapp:""};
       .catch(echec);
   });
 })();
-(function(){
-  var g=document.getElementById('galLattes'); if(!g) return;
+[].forEach.call(document.querySelectorAll('.gal-track'),function(g){
   var n=g.children.length, dots=g.parentNode.querySelector('.gal-dots');
   for(var i=0;i<n;i++){dots.appendChild(document.createElement('i'));}
   function idx(){return Math.round(g.scrollLeft/g.clientWidth);}
@@ -512,7 +511,7 @@ var SOCIAL={facebook:"", whatsapp:""};
   g.parentNode.querySelector('.gal-prev').addEventListener('click',function(){go(-1);});
   g.parentNode.querySelector('.gal-next').addEventListener('click',function(){go(1);});
   maj();
-})();
+});
 </script>
 </body>
 </html>

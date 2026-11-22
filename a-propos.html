@@ -465,7 +465,7 @@ var SOCIAL={facebook:"", whatsapp:""};
       "Nom":f('nom'),"E-mail":f('email'),"Téléphone":f('telephone'),
       "Récapitulatif":f('recapitulatif'),
       "Total estimé":document.getElementById('total').textContent,
-      "Hauteur souhaitée":f('hauteur'),"Message":f('message'),
+      "Hauteur souhaitée":f('hauteur'),"Couleurs du kit":f('couleurs'),"Message":f('message'),
       "Conditions":"J'ai lu et j'accepte les conditions"
     };
     var echec=function(){
@@ -478,8 +478,7 @@ var SOCIAL={facebook:"", whatsapp:""};
       .catch(echec);
   });
 })();
-(function(){
-  var g=document.getElementById('galLattes'); if(!g) return;
+[].forEach.call(document.querySelectorAll('.gal-track'),function(g){
   var n=g.children.length, dots=g.parentNode.querySelector('.gal-dots');
   for(var i=0;i<n;i++){dots.appendChild(document.createElement('i'));}
   function idx(){return Math.round(g.scrollLeft/g.clientWidth);}
@@ -489,7 +488,7 @@ var SOCIAL={facebook:"", whatsapp:""};
   g.parentNode.querySelector('.gal-prev').addEventListener('click',function(){go(-1);});
   g.parentNode.querySelector('.gal-next').addEventListener('click',function(){go(1);});
   maj();
-})();
+});
 </script>
 </body>
 </html>
