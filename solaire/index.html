@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Installation solaire – Atelier Cœur de Bois</title>
+<link rel="icon" href="../favicon.ico" sizes="any">
+<style>
+  :root { --bark:#5b3a22; --ring:#a86f38; --heart:#7a2e1d; --cream:#f6efe4; --paper:#fffaf2; --ink:#3b2415; --muted:#6f6254; --line:#e6dccb;
+          --prod:#a86f38; --serif:Georgia,"Times New Roman",serif; --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:var(--serif); background:var(--cream); color:var(--ink); line-height:1.6; }
+  main { max-width:860px; margin:0 auto; padding:32px 20px 48px; }
+  a.back { font-family:var(--sans); color:var(--ring); text-decoration:none; font-weight:700; font-size:.9rem; }
+  h1 { font-size:2rem; margin:12px 0 4px; }
+  #status { font-family:var(--sans); color:var(--muted); font-size:.9rem; margin-bottom:24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:14px; }
+  .card { background:var(--paper); border:1px solid var(--line); border-radius:16px; padding:18px; }
+  .label { font-family:var(--sans); color:var(--muted); font-size:.85rem; }
+  .value { font-family:var(--sans); font-size:1.8rem; font-weight:800; font-variant-numeric:tabular-nums; margin-top:4px; }
+  .prod { color:var(--prod); }
+  h2 { font-size:1.2rem; margin:32px 0 10px; }
+  table { width:100%; border-collapse:collapse; font-family:var(--sans); font-variant-numeric:tabular-nums; }
+  th, td { text-align:right; padding:10px; border-bottom:1px solid var(--line); }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--muted); font-weight:600; font-size:.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">← Atelier Cœur de Bois</a>
+  <h1>☀️ Notre installation solaire</h1>
+  <div id="status">Chargement…</div>
+
+  <div class="grid">
+    <div class="card"><div class="label">Production hier</div><div class="value prod" id="p">–</div></div>
+    <div class="card"><div class="label">Consommation hier</div><div class="value" id="c">–</div></div>
+    <div class="card"><div class="label">Couverture solaire hier</div><div class="value" id="cov">–</div></div>
+  </div>
+
+  <h2>Bilan</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Période</th><th>Production</th><th>Consommation</th><th>Couverture</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</main>
+<script>
+// data.json est mis à jour une fois par jour par solarlog-push.ps1 (bilans seulement, jamais de valeurs en direct)
+const $ = id => document.getElementById(id);
+const kwh = wh => (wh / 1000).toLocaleString('fr-CH', { maximumFractionDigits: wh >= 1e6 ? 0 : 1 }) + ' kWh';
+const pct = (p, c) => c > 0 ? Math.round(p / c * 100) + ' %' : '–';
+fetch('data.json', { cache: 'no-store' })
+  .then(r => { if (!r.ok) throw new Error('données pas encore disponibles'); return r.json(); })
+  .then(d => {
+    $('p').textContent = kwh(d.hier.p);
+    $('c').textContent = kwh(d.hier.c);
+    $('cov').textContent = pct(d.hier.p, d.hier.c);
+    const rows = [['Hier', d.hier], ['Ce mois', d.mois], ['Cette année', d.annee], ['Depuis la mise en service', d.total]];
+    $('rows').innerHTML = rows.map(([n, x]) => `<tr><td>${n}</td><td>${kwh(x.p)}</td><td>${kwh(x.c)}</td><td>${pct(x.p, x.c)}</td></tr>`).join('');
+    $('status').textContent = `Mis à jour le ${d.date}` + (d.kwp ? ` · ${(d.kwp / 1000).toLocaleString('fr-CH')} kWc installés` : '');
+  })
+  .catch(e => { $('status').textContent = '⚠️ ' + e.message; });
+</script>
+</body>
+</html>
