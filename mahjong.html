@@ -42,14 +42,14 @@ p.help{margin:0 max(8px,2vw) 16px;color:#d9b99e;font-size:14px}
   <a href="jeu.html">← Jeux</a>
   <h1>Mahjong</h1>
   <span id="left"></span>
-  <select id="size" aria-label="Difficulté"><option value="0">Niveau : Facile</option><option value="1">Niveau : Moyen</option><option value="2">Niveau : Difficile</option></select>
+  <select id="size" aria-label="Plateau"><optgroup label="Pyramide"><option value="0">Facile</option><option value="1">Moyen</option><option value="2">Difficile</option></optgroup><optgroup label="Formes"><option value="3">Croix</option><option value="4">Cœur</option><option value="5">Tortue</option></optgroup></select>
   <button id="new" type="button">Nouvelle partie</button>
 </header>
 <main><div id="board"></div></main>
 <div class="bar"><button id="undo" type="button" disabled>↩ Annuler</button><button id="hintBtn" type="button">💡 Indice</button></div>
 <p class="help">Touche deux tuiles pareilles pour les enlever. Une tuile se prend seulement si rien n'est posé dessus et qu'elle est libre à gauche ou à droite (les tuiles bloquées sont plus sombres).</p>
 <div class="overlay" id="win" hidden><div><h2>🎉 Bravo !</h2><p id="winTxt"></p><div class="row"><button type="button" id="again">Rejouer</button></div></div></div>
-<div class="overlay" id="stuck" hidden><div><h2>😕 Plus de paire</h2><p>Aucune paire de tuiles libres ne reste.</p><div class="row"><button type="button" id="shuffle">🔀 Mélanger les tuiles</button><button type="button" id="stuckUndo">↩ Annuler le dernier coup</button></div></div></div>
+<div class="overlay" id="stuck" hidden><div><h2>😕 Plus de paire</h2><p id="stuckMsg">Aucune paire de tuiles libres ne reste.</p><div class="row"><button type="button" id="shuffle">🔀 Mélanger les tuiles</button><button type="button" id="stuckUndo">↩ Annuler le dernier coup</button></div></div></div>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -60,22 +60,36 @@ const LAYOUTS=[
   [[0,0,0,8,6],[1,1,1,6,4]],
   [[0,0,0,10,6],[1,1,1,8,4],[2,2,2,6,2],[3,4,2,2,1]]
 ];
-let tiles,sel=null,hist=[],size=+(localStorage.getItem('mahjong-size')||0);
+// shaped boards: one picture per floor, # = a tile (a tile on an upper floor sits exactly on the one below)
+const SHAPES={
+  3:[['...##...','...##...','...##...','########','########','...##...','...##...','...##...'],
+     ['........','...##...','...##...','.######.','.######.','...##...','...##...'],
+     ['........','........','........','...##...','...##...']],
+  4:[['.##...##.','####.####','#########','#########','.#######.','..#####..','...###...','....#....'],
+     ['.........','.##...##.','.#######.','..#####..','...###...','....#....']],
+  5:[['...########...','..##########..','##############','##############','..##########..','...########...'],
+     ['..............','...########...','...########...','...########...','...########...'],
+     ['..............','..............','.....####.....','.....####.....'],
+     ['..............','..............','......##......']]
+};
+let tiles,sel=null,hist=[],size=+(localStorage.getItem('mahjong-size')||0);if(!(size in SHAPES)&&!LAYOUTS[size])size=0;
 const key=(x,y,z)=>x+','+y+','+z;
 
 function positions(L){const p=[];for(const [z,x0,y0,c,r] of L)for(let y=y0;y<y0+r;y++)for(let x=x0;x<x0+c;x++)p.push({x,y,z});return p}
+function boardPositions(n){if(!SHAPES[n])return positions(LAYOUTS[n]);const p=[];
+  SHAPES[n].forEach((floor,z)=>floor.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch=='#')p.push({x,y,z})})));return p}
 // free = nothing on top, and nothing on the left or nothing on the right
 function isFree(t,set){return !set.has(key(t.x,t.y,t.z+1))&&(!set.has(key(t.x-1,t.y,t.z))||!set.has(key(t.x+1,t.y,t.z)))}
 const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // deal so that a solution always exists: take away two free tiles at a time from the full layout and give them the same face
-function solvableFaces(pos){
+function solvableFaces(pos,pairFaces){ // pairFaces: optional list of faces, one per pair (used when mixing)
   for(let tries=0;tries<300;tries++){
-    const left=new Map(pos.map(t=>[key(t.x,t.y,t.z),t])),faces=shuffled(FACES),out=new Map();let ok=true;
+    const left=new Map(pos.map(t=>[key(t.x,t.y,t.z),t])),faces=pairFaces?shuffled(pairFaces):shuffled(FACES),out=new Map();let ok=true;
     for(let p=0;p<pos.length/2;p++){
       const set=new Set(left.keys()),free=shuffled([...left.values()].filter(t=>isFree(t,set)));
       if(free.length<2){ok=false;break}
-      const f=faces[(p>>1)%faces.length]; // each face on 4 tiles (2 pairs) when possible
+      const f=pairFaces?faces[p]:faces[(p>>1)%faces.length]; // each face on 4 tiles (2 pairs) when possible
       for(const t of free.slice(0,2)){out.set(t,f);left.delete(key(t.x,t.y,t.z))}
     }
     if(ok)return out;
@@ -83,7 +97,7 @@ function solvableFaces(pos){
   return null;
 }
 function deal(){
-  const pos=positions(LAYOUTS[size]),f=solvableFaces(pos);
+  const pos=boardPositions(size),f=solvableFaces(pos);
   tiles=pos.map(t=>({...t,f:f.get(t),on:true}));sel=null;hist=[];$('win').hidden=true;$('stuck').hidden=true;render();
 }
 const onSet=()=>new Set(tiles.filter(t=>t.on).map(t=>key(t.x,t.y,t.z)));
@@ -98,19 +112,24 @@ function tap(t){
   else sel=t;
   render();
 }
-function check(){
+function resetStuck(){$('stuckMsg').textContent='Aucune paire de tuiles libres ne reste.';$('shuffle').hidden=false}
+function check(){resetStuck();
   const n=tiles.filter(t=>t.on).length;
   if(!n){$('winTxt').textContent='Toutes les tuiles sont enlevées !';$('win').hidden=false;$('again').focus();return}
   if(!freePair())setTimeout(()=>{$('stuck').hidden=false;$('shuffle').focus()},400);
 }
 function undo(){const p=hist.pop();if(!p)return;p.forEach(t=>t.on=true);sel=null;$('stuck').hidden=true;render()}
 // stuck: shuffle the faces still on the board (tries to leave at least one free pair)
-function reshuffle(){const on=tiles.filter(t=>t.on);for(let k=0;k<50;k++){const f=shuffled(on.map(t=>t.f));on.forEach((t,i)=>t.f=f[i]);if(freePair())break}
+// stuck: give the tiles still on the board new faces so that they can all be removed again
+function reshuffle(){const on=tiles.filter(t=>t.on),cnt={};on.forEach(t=>cnt[t.f]=(cnt[t.f]||0)+1);
+  const pairs=Object.entries(cnt).flatMap(([f,n])=>Array(n/2).fill(f)),f=solvableFaces(on,pairs);
+  if(!f){$('stuckMsg').textContent='Les tuiles qui restent sont empilées : mélanger ne suffit pas. Annule quelques coups.';$('shuffle').hidden=true;return}
+  on.forEach(t=>t.f=f.get(t));
   sel=null;$('stuck').hidden=true;render()}
 
 function render(){
-  const B=$('board');B.innerHTML='';const set=onSet(),L=LAYOUTS[size];
-  const cols=Math.max(...L.map(r=>r[1]+r[3])),rows=Math.max(...L.map(r=>r[2]+r[4]));
+  const B=$('board');B.innerHTML='';const set=onSet(),L={length:Math.max(...tiles.map(t=>t.z))+1}; // L.length = number of floors
+  const cols=Math.max(...tiles.map(t=>t.x))+1,rows=Math.max(...tiles.map(t=>t.y))+1;
   const avail=Math.min(B.parentElement.clientWidth-24,1100),w=Math.max(30,Math.min(84,avail/(cols+0.4),(innerHeight-260)/(rows*1.3+0.4))),h=w*1.3,d=w*0.13;
   B.style.width=(cols*w+L.length*d+6)+'px';B.style.height=(rows*h+L.length*d+6)+'px';
   for(const t of tiles){if(!t.on){t.el=null;continue}
