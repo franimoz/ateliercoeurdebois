@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mahjong</title>
+<link rel="icon" href="favicon.ico">
+<style>
+:root{color-scheme:dark;--bg:#24140e;--ink:#fbecd6;--red:#e0442f;--gold:#ffc94a;--panel:#3a2117;--felt:#7a2e22}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:10px max(12px,3vw)}
+h1{font:800 clamp(24px,4vw,34px)/1.1 system-ui,sans-serif;margin:0;color:#fff}
+header a,header button,header select{font:800 15px system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #6a3c28;background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+header button:disabled{opacity:.45;cursor:default}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#left{margin-left:auto;font-weight:800}
+main{background:var(--felt);margin:0 max(8px,2vw) 12px;border-radius:16px;padding:max(10px,2vw);display:flex;justify-content:center;overflow:auto}
+#board{position:relative}
+.tile{position:absolute;padding:0;border-radius:7px;border:1px solid #b9a27a;background:linear-gradient(#fffaf0,#f1e4c8);box-shadow:3px 3px 0 #c9a46a,4px 4px 0 #8a6a3a,5px 5px 6px rgba(0,0,0,.35);cursor:pointer;display:grid;place-items:center;line-height:1}
+.tile.blocked{filter:brightness(.78);cursor:default}
+.tile.sel{background:linear-gradient(#fff3b0,#ffd65a);outline:3px solid var(--gold);outline-offset:1px}
+.tile.hint{animation:hint .5s 3 alternate}
+@keyframes hint{to{background:#a8f0b0}}
+.tile.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){.tile.hint,.tile.shake{animation:none}.tile.hint{background:#a8f0b0}}
+p.help{margin:0 max(8px,2vw) 16px;color:#d9b99e;font-size:14px}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(20,10,6,.7);padding:16px;z-index:5000}.overlay[hidden]{display:none}
+.overlay>div{background:var(--red);color:#fff;border-radius:22px;padding:24px 26px;max-width:380px;text-align:center}
+.overlay h2{font:800 30px/1.1 system-ui,sans-serif;margin:0 0 8px}
+.overlay .row{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.overlay button{font:800 16px system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:#fff;color:#b3231a;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <a href="jeu.html">← Jeux</a>
+  <h1>Mahjong</h1>
+  <span id="left"></span>
+  <button id="undo" type="button" disabled>↩ Annuler</button>
+  <button id="hintBtn" type="button">💡 Indice</button>
+  <select id="size" aria-label="Difficulté"><option value="0">Facile</option><option value="1">Moyen</option><option value="2">Difficile</option></select>
+  <button id="new" type="button">Nouvelle partie</button>
+</header>
+<main><div id="board"></div></main>
+<p class="help">Touche deux tuiles pareilles pour les enlever. Une tuile se prend seulement si rien n'est posé dessus et qu'elle est libre à gauche ou à droite (les tuiles bloquées sont plus sombres).</p>
+<div class="overlay" id="win" hidden><div><h2>🎉 Bravo !</h2><p id="winTxt"></p><div class="row"><button type="button" id="again">Rejouer</button></div></div></div>
+<div class="overlay" id="stuck" hidden><div><h2>😕 Plus de paire</h2><p>Aucune paire de tuiles libres ne reste.</p><div class="row"><button type="button" id="shuffle">🔀 Mélanger les tuiles</button><button type="button" id="stuckUndo">↩ Annuler le dernier coup</button></div></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const FACES=['🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🥝','🍍','🥥','🌸','🌻','🌵','🍀','⭐','🌙','🐶','🐱','🐭','🐰','🦊','🐻','🐼','🐸','🐵','🐔','🐧','🐢','🐙','🦋','🚗','🚀','⚽','🎈'];
+// each layout: rectangles [z, x0, y0, cols, rows] of tiles stacked into a pyramid
+const LAYOUTS=[
+  [[0,0,0,6,4],[1,1,1,4,2]],
+  [[0,0,0,8,6],[1,1,1,6,4]],
+  [[0,0,0,10,6],[1,1,1,8,4],[2,2,2,6,2],[3,4,2,2,1]]
+];
+let tiles,sel=null,hist=[],size=+(localStorage.getItem('mahjong-size')||0);
+const key=(x,y,z)=>x+','+y+','+z;
+
+function positions(L){const p=[];for(const [z,x0,y0,c,r] of L)for(let y=y0;y<y0+r;y++)for(let x=x0;x<x0+c;x++)p.push({x,y,z});return p}
+// free = nothing on top, and nothing on the left or nothing on the right
+function isFree(t,set){return !set.has(key(t.x,t.y,t.z+1))&&(!set.has(key(t.x-1,t.y,t.z))||!set.has(key(t.x+1,t.y,t.z)))}
+const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// deal so that a solution always exists: take away two free tiles at a time from the full layout and give them the same face
+function solvableFaces(pos){
+  for(let tries=0;tries<300;tries++){
+    const left=new Map(pos.map(t=>[key(t.x,t.y,t.z),t])),faces=shuffled(FACES),out=new Map();let ok=true;
+    for(let p=0;p<pos.length/2;p++){
+      const set=new Set(left.keys()),free=shuffled([...left.values()].filter(t=>isFree(t,set)));
+      if(free.length<2){ok=false;break}
+      const f=faces[(p>>1)%faces.length]; // each face on 4 tiles (2 pairs) when possible
+      for(const t of free.slice(0,2)){out.set(t,f);left.delete(key(t.x,t.y,t.z))}
+    }
+    if(ok)return out;
+  }
+  return null;
+}
+function deal(){
+  const pos=positions(LAYOUTS[size]),f=solvableFaces(pos);
+  tiles=pos.map(t=>({...t,f:f.get(t),on:true}));sel=null;hist=[];$('win').hidden=true;$('stuck').hidden=true;render();
+}
+const onSet=()=>new Set(tiles.filter(t=>t.on).map(t=>key(t.x,t.y,t.z)));
+function freePair(){const set=onSet(),fr=tiles.filter(t=>t.on&&isFree(t,set)),seen={};
+  for(const t of fr){if(seen[t.f])return [seen[t.f],t];seen[t.f]=t}return null}
+
+function tap(t){
+  const set=onSet();
+  if(!isFree(t,set)){const el=t.el;el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');return}
+  if(sel===t){sel=null}
+  else if(sel&&sel.f===t.f){hist.push([sel,t]);sel.on=false;t.on=false;sel=null;render();check();return}
+  else sel=t;
+  render();
+}
+function check(){
+  const n=tiles.filter(t=>t.on).length;
+  if(!n){$('winTxt').textContent='Toutes les tuiles sont enlevées !';$('win').hidden=false;$('again').focus();return}
+  if(!freePair())setTimeout(()=>{$('stuck').hidden=false;$('shuffle').focus()},400);
+}
+function undo(){const p=hist.pop();if(!p)return;p.forEach(t=>t.on=true);sel=null;$('stuck').hidden=true;render()}
+// stuck: shuffle the faces still on the board (tries to leave at least one free pair)
+function reshuffle(){const on=tiles.filter(t=>t.on);for(let k=0;k<50;k++){const f=shuffled(on.map(t=>t.f));on.forEach((t,i)=>t.f=f[i]);if(freePair())break}
+  sel=null;$('stuck').hidden=true;render()}
+
+function render(){
+  const B=$('board');B.innerHTML='';const set=onSet(),L=LAYOUTS[size];
+  const cols=Math.max(...L.map(r=>r[1]+r[3])),rows=Math.max(...L.map(r=>r[2]+r[4]));
+  const avail=Math.min(B.parentElement.clientWidth-24,1100),w=Math.max(30,Math.min(84,avail/(cols+0.4),(innerHeight-190)/(rows*1.3+0.4))),h=w*1.3,d=w*0.13;
+  B.style.width=(cols*w+L.length*d+6)+'px';B.style.height=(rows*h+L.length*d+6)+'px';
+  for(const t of tiles){if(!t.on){t.el=null;continue}
+    const b=document.createElement('button');b.type='button';b.className='tile'+(isFree(t,set)?'':' blocked')+(sel===t?' sel':'');
+    b.textContent=t.f;b.style.cssText='left:'+(t.x*w+(L.length-1-t.z)*d)+'px;top:'+(t.y*h+(L.length-1-t.z)*d)+'px;width:'+(w-2)+'px;height:'+(h-2)+'px;font-size:'+(w*0.62)+'px;z-index:'+(t.z*100+t.y);
+    b.setAttribute('aria-label',t.f+(isFree(t,set)?'':' (bloquée)'));b.onclick=()=>tap(t);t.el=b;B.append(b)}
+  const n=tiles.filter(t=>t.on).length;$('left').textContent=n+' tuile'+(n>1?'s':'');$('undo').disabled=!hist.length;
+}
+$('undo').onclick=undo;$('stuckUndo').onclick=undo;$('shuffle').onclick=reshuffle;$('new').onclick=deal;$('again').onclick=deal;
+$('hintBtn').onclick=()=>{const p=freePair();if(!p){check();return}p.forEach(t=>{t.el.classList.remove('hint');void t.el.offsetWidth;t.el.classList.add('hint')})};
+$('size').value=size;$('size').onchange=()=>{size=+$('size').value;localStorage.setItem('mahjong-size',size);deal()};
+addEventListener('resize',()=>render());
+deal();
+}
+</script>
+</body>
+</html>
