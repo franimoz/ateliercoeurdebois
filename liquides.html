@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Trie les Liquides</title>
+<link rel="icon" href="favicon.ico">
+<style>
+  :root {
+    --bg: #eaf4fb;
+    --bg-2: #ffffff;
+    --text: #223047;
+    --text-soft: #6b7a94;
+    --tube-glass: rgba(255,255,255,0.55);
+    --tube-border: #c7d6e6;
+    --card-shadow: 0 8px 24px rgba(34,48,71,0.12);
+    --radius: 18px;
+    --accent: #3498db;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #131b26;
+      --bg-2: #1c2735;
+      --text: #eaf1fb;
+      --text-soft: #93a3ba;
+      --tube-glass: rgba(255,255,255,0.06);
+      --tube-border: #34455c;
+      --card-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #131b26;
+    --bg-2: #1c2735;
+    --text: #eaf1fb;
+    --text-soft: #93a3ba;
+    --tube-glass: rgba(255,255,255,0.06);
+    --tube-border: #34455c;
+    --card-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100%;
+    padding: 18px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+  .back {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 10px;
+    background: var(--bg-2);
+    color: var(--text);
+    box-shadow: var(--card-shadow);
+    font-weight: bold;
+    font-size: 0.9rem;
+    text-decoration: none;
+  }
+  .back:focus-visible, .btn:focus-visible, .tube:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  h1 {
+    font-size: clamp(1.3rem, 5.5vw, 1.9rem);
+    margin: 4px 0 2px;
+    text-align: center;
+  }
+  .subtitle {
+    color: var(--text-soft);
+    font-size: 0.9rem;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+  .top-bar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 560px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: var(--bg-2);
+    border-radius: 999px;
+    padding: 6px 14px;
+    box-shadow: var(--card-shadow);
+    font-size: 0.85rem;
+    color: var(--text-soft);
+  }
+  .pill b { color: var(--text); }
+  .btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-weight: bold;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .btn.secondary {
+    background: var(--bg-2);
+    color: var(--text);
+    box-shadow: var(--card-shadow);
+  }
+  .btn:active { transform: scale(0.96); }
+
+  .board {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 18px 16px;
+    max-width: 560px;
+    margin: 24px 0;
+  }
+
+  .tube {
+    width: 58px;
+    height: 216px;
+    background: var(--tube-glass);
+    border: 3px solid var(--accent);
+    border-radius: 10px 10px 22px 22px;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: 4px;
+    gap: 3px;
+    cursor: pointer;
+    box-shadow: var(--card-shadow);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .tube.selected {
+    transform: translateY(-10px);
+    box-shadow: 0 0 0 3px var(--accent), var(--card-shadow);
+  }
+  .tube.shake {
+    animation: shake 0.3s ease;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+  .segment {
+    flex: 0 0 calc(20% - 3px);
+    border-radius: 6px;
+    opacity: 0.95;
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(20,25,35,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+  .overlay-card {
+    background: var(--bg-2);
+    border-radius: var(--radius);
+    padding: 28px 24px;
+    text-align: center;
+    box-shadow: var(--card-shadow);
+    max-width: 320px;
+  }
+  .overlay-card h2 { margin: 0 0 10px; }
+  .overlay-card p { color: var(--text-soft); margin: 0 0 18px; }
+  .hidden { display: none !important; }
+
+  .links-row {
+    margin-top: 6px;
+    display: flex;
+    gap: 16px;
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--text-soft);
+    text-decoration: underline;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<a class="back" href="jeu.html">← Jeux</a>
+<h1>💧 Trie les Liquides</h1>
+<p class="subtitle">Verse les couleurs d'une bouteille à l'autre pour les regrouper</p>
+
+<div class="top-bar">
+  <div class="pill">Niveau <b id="levelVal">1</b></div>
+  <div class="pill">Coups <b id="movesVal">0</b></div>
+  <button class="btn secondary" onclick="undoMove()">↩️ Annuler</button>
+  <button class="btn secondary" onclick="restartLevel()">🔄 Recommencer</button>
+</div>
+
+<div class="board" id="board"></div>
+
+<div class="links-row">
+  <button class="link-btn" onclick="reshuffleLevel()">Bloqué ? Nouveau mélange</button>
+</div>
+
+<div class="overlay hidden" id="winOverlay">
+  <div class="overlay-card">
+    <h2>🎉 Niveau terminé !</h2>
+    <p id="winText"></p>
+    <button class="btn" onclick="nextLevel()">Niveau suivant</button>
+  </div>
+</div>
+
+<script>
+const CAPACITY = 5;
+const PALETTE = ["#e74c3c","#3498db","#2ecc71","#f1c40f","#9b59b6","#e67e22","#1abc9c","#e84393","#7f8c8d","#8e5b3c"];
+const EMPTY_TUBES = 2;
+
+let level = 1;
+let moves = 0;
+let tubes = [];
+let initialTubes = [];
+let selected = null;
+let moveHistory = [];
+
+function colorCount(lvl) {
+  return Math.min(3 + Math.floor((lvl - 1) / 1), 8);
+}
+
+function topRun(tube) {
+  if (tube.length === 0) return { color: null, count: 0 };
+  const c = tube[tube.length - 1];
+  let count = 1;
+  for (let i = tube.length - 2; i >= 0 && tube[i] === c; i--) count++;
+  return { color: c, count };
+}
+
+function canPour(src, dst) {
+  if (src === dst) return false;
+  const s = tubes[src], d = tubes[dst];
+  if (s.length === 0) return false;
+  if (d.length >= CAPACITY) return false;
+  const run = topRun(s);
+  if (d.length === 0) return true;
+  return d[d.length - 1] === run.color;
+}
+
+function doPour(src, dst) {
+  const s = tubes[src], d = tubes[dst];
+  const run = topRun(s);
+  const amount = Math.min(run.count, CAPACITY - d.length);
+  for (let i = 0; i < amount; i++) d.push(s.pop());
+}
+
+function isSolved() {
+  return tubes.every(t => t.length === 0 || (t.length === CAPACITY && t.every(c => c === t[0])));
+}
+
+function generateLevel(lvl) {
+  const colors = colorCount(lvl);
+  let arr;
+  let tries = 0;
+  do {
+    const pool = [];
+    for (let c = 0; c < colors; c++) {
+      for (let k = 0; k < CAPACITY; k++) pool.push(c);
+    }
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    arr = [];
+    for (let c = 0; c < colors; c++) arr.push(pool.splice(0, CAPACITY));
+    for (let e = 0; e < EMPTY_TUBES; e++) arr.push([]);
+    tubes = arr;
+    tries++;
+  } while (isSolved() && tries < 20);
+  initialTubes = JSON.parse(JSON.stringify(tubes));
+}
+
+function render() {
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+  tubes.forEach((tube, idx) => {
+    const div = document.createElement("div");
+    div.className = "tube" + (selected === idx ? " selected" : "");
+    div.onclick = () => onTubeClick(idx);
+    tube.forEach(colorIdx => {
+      const seg = document.createElement("div");
+      seg.className = "segment";
+      seg.style.background = PALETTE[colorIdx];
+      div.appendChild(seg);
+    });
+    board.appendChild(div);
+  });
+  document.getElementById("levelVal").textContent = level;
+  document.getElementById("movesVal").textContent = moves;
+}
+
+function onTubeClick(idx) {
+  if (selected === null) {
+    if (tubes[idx].length === 0) return;
+    selected = idx;
+    render();
+    return;
+  }
+  if (selected === idx) {
+    selected = null;
+    render();
+    return;
+  }
+  if (canPour(selected, idx)) {
+    moveHistory.push(JSON.parse(JSON.stringify(tubes)));
+    doPour(selected, idx);
+    moves++;
+    selected = null;
+    render();
+    if (isSolved()) showWin();
+  } else {
+    const board = document.getElementById("board");
+    const tubeEls = board.children;
+    tubeEls[idx].classList.add("shake");
+    setTimeout(() => tubeEls[idx] && tubeEls[idx].classList.remove("shake"), 300);
+  }
+}
+
+function undoMove() {
+  if (!moveHistory.length) return;
+  tubes = moveHistory.pop();
+  selected = null;
+  moves = Math.max(0, moves - 1);
+  render();
+}
+
+function restartLevel() {
+  tubes = JSON.parse(JSON.stringify(initialTubes));
+  selected = null;
+  moveHistory = [];
+  moves = 0;
+  render();
+}
+
+function reshuffleLevel() {
+  generateLevel(level);
+  selected = null;
+  moveHistory = [];
+  moves = 0;
+  render();
+}
+
+function showWin() {
+  document.getElementById("winText").textContent =
+    "Niveau " + level + " réussi en " + moves + " coups. Prêt pour la suite ?";
+  document.getElementById("winOverlay").classList.remove("hidden");
+}
+
+function nextLevel() {
+  level++;
+  document.getElementById("winOverlay").classList.add("hidden");
+  moves = 0;
+  moveHistory = [];
+  selected = null;
+  generateLevel(level);
+  render();
+}
+
+generateLevel(level);
+render();
+</script>
+</body>
+</html>
