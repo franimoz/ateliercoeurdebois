@@ -226,6 +226,18 @@
   </div>
 </div>
 
+<div class="overlay hidden" id="stuckOverlay">
+  <div class="overlay-card">
+    <h2>😕 Plus de coup possible</h2>
+    <p>Aucune couleur ne peut plus être versée.</p>
+    <div class="levels" style="grid-template-columns:1fr">
+      <button class="btn" onclick="hideStuck();undoMove()">↩️ Annuler le dernier coup</button>
+      <button class="btn secondary" onclick="hideStuck();restartLevel()">🔄 Recommencer ce niveau</button>
+      <button class="btn secondary" onclick="hideStuck();reshuffleLevel()">🔀 Nouveau mélange</button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay hidden" id="winOverlay">
   <div class="overlay-card">
     <h2>🎉 Niveau terminé !</h2>
@@ -339,6 +351,7 @@ function onTubeClick(idx) {
     selected = null;
     render();
     if (isSolved()) showWin();
+    else if (!hasMove()) setTimeout(() => document.getElementById("stuckOverlay").classList.remove("hidden"), 400);
   } else {
     const board = document.getElementById("board");
     const tubeEls = board.children;
@@ -346,6 +359,21 @@ function onTubeClick(idx) {
     setTimeout(() => tubeEls[idx] && tubeEls[idx].classList.remove("shake"), 300);
   }
 }
+
+// a move that changes something: pouring a tube of one single colour into an empty tube does not count
+function hasMove() {
+  for (let a = 0; a < tubes.length; a++) {
+    const t = tubes[a];
+    if (!t.length || t.every(c => c === t[0]) && t.length === CAPACITY) continue;
+    for (let b = 0; b < tubes.length; b++) {
+      if (!canPour(a, b)) continue;
+      if (!tubes[b].length && t.every(c => c === t[0])) continue;
+      return true;
+    }
+  }
+  return false;
+}
+function hideStuck() { document.getElementById("stuckOverlay").classList.add("hidden"); }
 
 function undoMove() {
   if (!moveHistory.length) return;
