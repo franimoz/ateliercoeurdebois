@@ -32,11 +32,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #nav button,#bonus button{line-height:1.15;padding:4px 12px}
 #bonus{position:absolute;left:12px;top:8px;font-weight:800;color:#8fc3ff;background:rgba(36,20,14,.85);padding:4px 12px;border-radius:10px;pointer-events:none}#bonus:empty{display:none}
 #bonus button:disabled{opacity:.5;cursor:default}
-#end{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,10,6,.7);padding:16px}#end[hidden]{display:none}
-#end>div{background:var(--red);color:#fff;border-radius:22px;padding:26px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)}
-#end h2{font:400 clamp(28px,5vw,40px)/1.05 'Lilita One',sans-serif;margin:0 0 6px}#end p{margin:0 0 14px}
+#end,#pause{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,10,6,.7);padding:16px}#end[hidden],#pause[hidden]{display:none}
+#end>div,#pause>div{background:var(--red);color:#fff;border-radius:22px;padding:26px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+#end h2,#pause h2{font:400 clamp(28px,5vw,40px)/1.05 'Lilita One',sans-serif;margin:0 0 6px}#end p{margin:0 0 14px}
 #stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}#stats div{background:rgba(0,0,0,.18);border-radius:12px;padding:8px}#stats dt{font-size:13px;opacity:.9}#stats dd{margin:0;font:400 24px/1.1 'Lilita One',sans-serif;color:var(--gold)}
-#end .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#end button{background:#fff;color:#b3231a;border-color:#fff}
+#end .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#end button,#pause button{background:#fff;color:#b3231a;border-color:#fff}
 #upg{position:absolute;left:12px;top:12px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:#2a1710;border:2px solid #2f7d3a;border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #upg h3{margin:0;font:400 22px 'Lilita One',sans-serif;color:#8fe388}#upg p{margin:2px 0 8px;font-size:14px;color:#e8d6c4}
 .ur{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #4a2a1b}.ur small{display:block;font-size:13px;color:#d9b99e}.ur em{font-style:normal;font-weight:800;color:#ffc94a}
@@ -55,10 +55,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <span id="lvlbox"><span id="plv">Niveau 1</span><span id="xpbar"><span id="xpfill" style="display:block"></span></span></span>
   <span id="cash">0 €</span>
 </header>
-<div id="stage"><canvas id="cv" aria-label="Salle de la pizzeria vue de dessus"></canvas><div id="toast"></div><span id="bonus"></span><div id="end" hidden><div><h2>Empire de la pizza terminé !</h2><p>Tes trois pizzerias sont complètes.</p><dl id="stats"></dl><div class="row"><button id="cont" type="button">Continuer à jouer</button><button id="again" type="button">Recommencer</button></div></div></div></div>
+<div id="stage"><canvas id="cv" aria-label="Salle de la pizzeria vue de dessus"></canvas><div id="toast"></div><span id="bonus"></span><div id="pause" hidden><div><h2>Pause</h2><p>Le jeu est arrêté. Les bonus en cours attendent aussi.</p><button id="resume" type="button">Reprendre</button></div></div><div id="end" hidden><div><h2>Empire de la pizza terminé !</h2><p>Tes trois pizzerias sont complètes.</p><dl id="stats"></dl><div class="row"><button id="cont" type="button">Continuer à jouer</button><button id="again" type="button">Recommencer</button></div></div></div></div>
 <footer>
   <span id="hint">Reste devant le four pour faire les pizzas, puis prends-les sur le comptoir à côté.</span>
   <span id="keys">Flèches, WASD ou ZQSD, ou glisse le doigt sur le jeu</span>
+  <button id="pbtn" type="button" aria-keyshortcuts="P">Pause</button>
   <button id="reset" type="button">Recommencer</button>
 </footer>
 <script>
@@ -148,7 +149,7 @@ function step(e,tx,ty,sp,dt){
 
 /* input */
 const K={};
-addEventListener('keydown',e=>{K[e.code]=true;if(/^Arrow/.test(e.code))e.preventDefault()});
+addEventListener('keydown',e=>{if((e.code=='KeyP'||e.code=='Escape')&&!e.repeat){setPause(!paused);return}K[e.code]=true;if(/^Arrow/.test(e.code))e.preventDefault()});
 addEventListener('keyup',e=>{K[e.code]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false});
 const J={on:false,ox:0,oy:0,x:0,y:0};
@@ -615,11 +616,19 @@ function hud(){
 
 function frame(t){
   const dt=Math.min(0.05,(t-last)/1000||0);last=t;
-  update(dt);draw();hud();requestAnimationFrame(frame);
+  if(!paused)update(dt);draw();hud();requestAnimationFrame(frame);
 }
 
 function resize(){dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr)}
 const ro=new ResizeObserver(resize);ro.observe(stage);
+
+let paused=0; // Date.now() when paused, 0 while playing
+function setPause(on){if(!!paused==on)return;
+  if(on){paused=Date.now();for(const k in K)K[k]=false;J.on=false;save()}
+  else{const d=Date.now()-paused;for(const k in S.boost)if(S.boost[k]>paused)S.boost[k]+=d;paused=0} // bonus timers do not run during the pause
+  $('pause').hidden=!on;$('pbtn').textContent=on?'Reprendre':'Pause';(on?$('resume'):cv).focus?.()}
+$('pbtn').addEventListener('click',()=>setPause(!paused));$('resume').addEventListener('click',()=>setPause(false));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
 
 const rb=$('reset');let armed=0;
 rb.addEventListener('click',()=>{
