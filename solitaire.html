@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Solitaire</title>
+<link rel="icon" href="favicon.ico">
+<style>
+:root{color-scheme:dark;--bg:#24140e;--ink:#fbecd6;--red:#e0442f;--gold:#ffc94a;--panel:#3a2117;--felt:#2f6b3a}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
+header{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:10px max(12px,3vw)}
+h1{font:800 clamp(24px,4vw,34px)/1.1 system-ui,sans-serif;margin:0;color:#fff}
+header a,header button{font:800 15px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #6a3c28;background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+header a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#moves{margin-left:auto;font-weight:800}
+main{background:var(--felt);margin:0 max(8px,2vw) 16px;border-radius:16px;padding:max(8px,1.5vw);max-width:900px}
+@media(min-width:940px){main{margin:0 auto 16px}}
+.row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:max(4px,1vw)}
+.top{margin-bottom:max(10px,2vw)}
+.slot{position:relative;aspect-ratio:5/7;border-radius:8px;border:2px dashed rgba(255,255,255,.25)}
+.col{position:relative}
+.card{position:absolute;left:0;top:0;width:100%;aspect-ratio:5/7;border-radius:8px;border:1px solid #999;background:#fff;color:#222;padding:4% 7%;font:800 clamp(12px,3.4vw,22px)/1 system-ui,sans-serif;text-align:left;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.card.red{color:#c8231a}
+.card .ix{position:absolute;left:7%;top:4%}
+.card .big{position:absolute;inset:auto 0 12% 0;text-align:center;font-size:2em}
+.card.down{background:repeating-linear-gradient(45deg,#b3231a 0 6px,#d8452b 6px 12px);border:3px solid #fff;cursor:default}
+.card.sel{outline:3px solid var(--gold);outline-offset:1px}
+.stock{background:repeating-linear-gradient(45deg,#b3231a 0 6px,#d8452b 6px 12px);border:3px solid #fff;cursor:pointer}
+.stock.empty{background:none;border:2px dashed rgba(255,255,255,.4);color:#fff;font-size:28px}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+#win{position:fixed;inset:0;display:grid;place-items:center;background:rgba(20,10,6,.7);padding:16px}#win[hidden]{display:none}
+#win>div{background:var(--red);color:#fff;border-radius:22px;padding:26px 28px;max-width:400px;text-align:center}
+#win h2{font:800 34px/1.1 system-ui,sans-serif;margin:0 0 8px}
+#win button{font:800 16px system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:#fff;color:#b3231a;cursor:pointer}
+p.help{margin:0 max(8px,2vw) 16px;color:#d9b99e;font-size:14px;max-width:900px}@media(min-width:940px){p.help{margin:0 auto 16px}}
+</style>
+</head>
+<body>
+<header>
+  <a href="jeu.html">← Jeux</a>
+  <h1>Solitaire</h1>
+  <span id="moves">0 coup</span>
+  <button id="new" type="button">Nouvelle partie</button>
+</header>
+<main>
+  <div class="row top">
+    <div class="slot" id="stockSlot"></div>
+    <div class="slot" id="wasteSlot"></div>
+    <div></div>
+    <div class="slot" id="f0"></div><div class="slot" id="f1"></div><div class="slot" id="f2"></div><div class="slot" id="f3"></div>
+  </div>
+  <div class="row" id="tab"></div>
+</main>
+<p class="help">Touche une carte : elle va toute seule à la bonne place si elle peut. Le paquet en haut à gauche donne une nouvelle carte. Range toutes les cartes par couleur, de l'As au Roi.</p>
+<div id="win" hidden><div><h2>Bravo !</h2><p id="winTxt"></p><button id="again" type="button">Rejouer</button></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const SUITS=['♠','♥','♦','♣'],RANKS=['','A','2','3','4','5','6','7','8','9','10','V','D','R'];
+const NAMES=['','As','2','3','4','5','6','7','8','9','10','Valet','Dame','Roi'],SN=['pique','cœur','carreau','trèfle'];
+const red=c=>c.s==1||c.s==2;
+let stock,waste,found,tab,moves;
+
+function deal(){
+  const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({s,r,up:false});
+  for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+  tab=[...Array(7)].map((_,k)=>{const c=d.splice(0,k+1);c[k].up=true;return c});
+  stock=d;waste=[];found=[[],[],[],[]];moves=0;$('win').hidden=true;render();
+}
+const top=a=>a[a.length-1];
+function canFound(c){const f=found[c.s];return f.length?top(f).r==c.r-1:c.r==1}
+function canTab(c,col){const t=top(col);return t?t.up&&red(t)!=red(c)&&t.r==c.r+1:c.r==13}
+
+// move the cards from index i of pile src to the best place: foundation first, then a column with cards, then an empty column
+function autoMove(src,i){
+  const run=src.slice(i),c=run[0];
+  if(!c||!c.up)return false; // a stale tap on a card that has already moved
+  if(run.length==1&&!found.includes(src)&&canFound(c)){found[c.s].push(src.pop());return true}
+  const cols=tab.filter(col=>col!=src&&canTab(c,col)).sort((a,b)=>(b.length>0)-(a.length>0));
+  if(cols.length){cols[0].push(...src.splice(i));return true}
+  return false;
+}
+function after(){moves++;for(const col of tab)if(col.length&&!top(col).up)top(col).up=true;render();
+  if(found.every(f=>f.length==13)){$('winTxt').textContent='Partie gagnée en '+moves+' coups.';$('win').hidden=false;$('again').focus()}}
+
+function cardEl(c,onClick){
+  const b=document.createElement('button');b.type='button';
+  if(!c.up){b.className='card down';b.setAttribute('aria-label','Carte cachée');b.disabled=true;return b}
+  b.className='card'+(red(c)?' red':'');b.innerHTML='<span class="ix">'+RANKS[c.r]+SUITS[c.s]+'</span><span class="big">'+SUITS[c.s]+'</span>';
+  b.setAttribute('aria-label',NAMES[c.r]+' de '+SN[c.s]);
+  b.onclick=()=>{if(onClick())after();else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}};
+  return b;
+}
+function render(){
+  $('moves').textContent=moves+(moves>1?' coups':' coup');
+  const ss=$('stockSlot');ss.innerHTML='';
+  const sb=document.createElement('button');sb.type='button';sb.className='card stock'+(stock.length?'':' empty');
+  sb.textContent=stock.length?'':'↻';sb.setAttribute('aria-label',stock.length?'Piocher une carte ('+stock.length+' restantes)':'Remettre les cartes dans le paquet');
+  sb.onclick=()=>{if(stock.length){const c=stock.pop();c.up=true;waste.push(c)}else if(waste.length){stock=waste.reverse().map(c=>(c.up=false,c));waste=[]}else return;moves++;render()};
+  ss.append(sb);
+  const ws=$('wasteSlot');ws.innerHTML='';if(waste.length)ws.append(cardEl(top(waste),()=>autoMove(waste,waste.length-1)));
+  found.forEach((f,i)=>{const el=$('f'+i);el.innerHTML=f.length?'':'<span style="position:absolute;inset:0;display:grid;place-items:center;font-size:28px;color:rgba(255,255,255,.35)">'+SUITS[i]+'</span>';
+    if(f.length)el.append(cardEl(top(f),()=>autoMove(f,f.length-1)))});
+  const T=$('tab');T.innerHTML='';
+  const w=T.clientWidth/7,h=w*1.4;
+  tab.forEach(col=>{const d=document.createElement('div');d.className='col';let y=0;
+    col.forEach((c,i)=>{const el=cardEl(c,()=>autoMove(col,i));el.style.top=y+'px';d.append(el);y+=c.up?h*0.27:h*0.12});
+    d.style.height=(y+h)+'px';if(!col.length){d.className='col slot';d.style.height=''}T.append(d)});
+}
+$('new').onclick=deal;$('again').onclick=deal;
+addEventListener('resize',()=>render());
+deal();
+}
+</script>
+</body>
+</html>
