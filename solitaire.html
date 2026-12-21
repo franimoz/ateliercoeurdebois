@@ -13,6 +13,7 @@ html,body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
 header{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:10px max(12px,3vw)}
 h1{font:800 clamp(24px,4vw,34px)/1.1 system-ui,sans-serif;margin:0;color:#fff}
+header button:disabled{opacity:.45;cursor:default}
 header a,header button{font:800 15px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #6a3c28;background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
 header a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #moves{margin-left:auto;font-weight:800}
@@ -55,6 +56,7 @@ p.help{margin:0 max(8px,2vw) 16px;color:#d9b99e;font-size:14px;max-width:900px}@
   <a href="jeu.html">← Jeux</a>
   <h1>Solitaire</h1>
   <span id="moves">0 coup</span>
+  <button id="undo" type="button" disabled>↩ Annuler</button>
   <button id="draw" type="button" aria-pressed="false">Pioche : 1 carte</button>
   <button id="new" type="button">Nouvelle partie</button>
 </header>
@@ -80,13 +82,13 @@ const C4=[[0,0],[100,0],[0,100],[100,100]],C6=[...C4,[0,50],[100,50]],C8=[...C4,
 const PIPS={1:[[50,50]],2:[[50,0],[50,100]],3:[[50,0],[50,50],[50,100]],4:C4,5:[...C4,[50,50]],6:C6,7:[...C6,[50,25]],8:[...C6,[50,25],[50,75]],
   9:[...C8,[50,50]],10:[...C8,[50,17],[50,83]]};
 const red=c=>c.s==1||c.s==2;
-let stock,waste,found,tab,moves,sel=null,draw=+(localStorage.getItem('solitaire-draw')||1); // sel: the card picked up, {pile, i}
+let hist=[],stock,waste,found,tab,moves,sel=null,draw=+(localStorage.getItem('solitaire-draw')||1); // sel: the card picked up, {pile, i}
 
 function deal(){
   const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({s,r,up:false});
   for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
   tab=[...Array(7)].map((_,k)=>{const c=d.splice(0,k+1);c[k].up=true;return c});
-  stock=d;waste=[];found=[[],[],[],[]];moves=0;sel=null;$('win').hidden=true;render();
+  stock=d;waste=[];found=[[],[],[],[]];moves=0;sel=null;hist=[];$('win').hidden=true;render();
 }
 const top=a=>a[a.length-1];
 function canFound(c){const f=found[c.s];return f.length?top(f).r==c.r-1:c.r==1}
@@ -104,7 +106,7 @@ function tap(pile,i){
   const card=pile[i];
   if(sel){
     if(pile===sel.pile&&i===sel.i){sel=null;render();return}
-    if(pile!==sel.pile&&tryMove(sel.pile,sel.i,pile)){sel=null;after();return}
+    const snap=snapshot();if(pile!==sel.pile&&tryMove(sel.pile,sel.i,pile)){hist.push(snap);sel=null;after();return}
     sel=card&&card.up?{pile,i}:null;render();return; // not a legal place: pick this card up instead
   }
   if(card&&card.up){sel={pile,i};render()}
@@ -124,11 +126,12 @@ function cardEl(c,pile,i){
   return b;
 }
 function render(){
+  $('undo').disabled=!hist.length;
   $('moves').textContent=moves+(moves>1?' coups':' coup');
   const ss=$('stockSlot');ss.innerHTML='';
   const sb=document.createElement('button');sb.type='button';sb.className='card stock'+(stock.length?'':' empty');
   sb.textContent=stock.length?'':'↻';sb.setAttribute('aria-label',stock.length?'Piocher une carte ('+stock.length+' restantes)':'Remettre les cartes dans le paquet');
-  sb.onclick=()=>{sel=null;if(stock.length){for(let n=0;n<draw&&stock.length;n++){const c=stock.pop();c.up=true;waste.push(c)}}else if(waste.length){stock=waste.reverse().map(c=>(c.up=false,c));waste=[]}else return;moves++;render()};
+  sb.onclick=()=>{sel=null;if(!stock.length&&!waste.length)return;hist.push(snapshot());if(stock.length){for(let n=0;n<draw&&stock.length;n++){const c=stock.pop();c.up=true;waste.push(c)}}else if(waste.length){stock=waste.reverse().map(c=>(c.up=false,c));waste=[]}else return;moves++;render()};
   ss.append(sb);
   const ws=$('wasteSlot');ws.innerHTML='';const fan=waste.slice(-(draw==3?3:1));
   fan.forEach((c,k)=>{const el=cardEl(c,waste,waste.length-fan.length+k);el.style.left=k*22+'%';if(k<fan.length-1)el.disabled=true;ws.append(el)});
@@ -142,6 +145,8 @@ function render(){
     d.style.height=(y+h)+'px';if(!col.length){d.className='col slot';d.style.height=''}T.append(d)});
 }
 $('new').onclick=deal;
+function snapshot(){return JSON.stringify({stock,waste,found,tab,moves})} // the whole game before a move, for Annuler
+$('undo').onclick=()=>{if(!hist.length)return;({stock,waste,found,tab,moves}=JSON.parse(hist.pop()));sel=null;render()};
 function drawLabel(){$('draw').textContent='Pioche : '+draw+(draw>1?' cartes':' carte');$('draw').setAttribute('aria-pressed',draw==3)}
 $('draw').onclick=()=>{draw=draw==1?3:1;localStorage.setItem('solitaire-draw',draw);drawLabel();render()};drawLabel();$('again').onclick=deal;
 addEventListener('resize',()=>render());
