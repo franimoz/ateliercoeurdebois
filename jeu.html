@@ -10,7 +10,7 @@
 :root{color-scheme:dark;--bg:#24140e;--ink:#fbecd6;--gold:#ffc94a;--panel:#3a2117}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;display:grid;place-items:center;padding:24px}
-main{width:100%;max-width:1100px;text-align:center}
+main{width:100%;max-width:820px;text-align:center}
 h1{font:800 clamp(34px,7vw,56px)/1.1 system-ui,sans-serif;margin:0 0 6px;color:#fff}
 p{margin:0 0 28px;color:#d9b99e}
 .games{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
@@ -19,7 +19,7 @@ a.game:hover{transform:translateY(-3px)}a.game:focus-visible{outline:4px solid v
 a.game .ico{font-size:64px;line-height:1.1;display:block}
 a.game b{display:block;font:800 26px/1.2 system-ui,sans-serif;margin:8px 0 4px}
 a.game span.d{font-size:15px;opacity:.95}
-.pizza{background:#e0442f}.cards{background:#2f6b3a}.water{background:#2c6db5}.tiles{background:#7a2e22}
+.pizza{background:#e0442f}.cards{background:#2f6b3a}.water{background:#2c6db5}.tiles{background:#7a2e22}.memo{background:#5b3a8a}
 @media (prefers-reduced-motion:reduce){a.game{transition:none}}
 </style>
 </head>
@@ -32,6 +32,7 @@ a.game span.d{font-size:15px;opacity:.95}
     <a class="game cards" href="solitaire.html"><span class="ico" aria-hidden="true">🃏</span><b>Solitaire</b><span class="d">Range toutes les cartes de l'As au Roi.</span></a>
     <a class="game water" href="liquides.html"><span class="ico" aria-hidden="true">💧</span><b>Trie les Liquides</b><span class="d">Verse les couleurs d'une bouteille à l'autre pour les regrouper.</span></a>
     <a class="game tiles" href="mahjong.html"><span class="ico" aria-hidden="true">🀄</span><b>Mahjong</b><span class="d">Trouve les paires de tuiles libres pour vider le plateau.</span></a>
+    <a class="game memo" href="memoire.html"><span class="ico" aria-hidden="true">🧠</span><b>Memory</b><span class="d">Retourne les cartes et retrouve les paires, seul ou à deux.</span></a>
   </div>
 </main>
 </body>
