@@ -22,12 +22,20 @@ main{background:var(--felt);margin:0 max(8px,2vw) 16px;border-radius:16px;paddin
 .top{margin-bottom:max(10px,2vw)}
 .slot{position:relative;aspect-ratio:5/7;border-radius:8px;border:2px dashed rgba(255,255,255,.25)}
 .col{position:relative}
-.card{position:absolute;left:0;top:0;width:100%;aspect-ratio:5/7;border-radius:8px;border:1px solid #999;background:#fff;color:#222;padding:4% 7%;font:800 clamp(12px,3.4vw,22px)/1 system-ui,sans-serif;text-align:left;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.card{position:absolute;left:0;top:0;width:100%;aspect-ratio:5/7;border-radius:8px;border:1px solid #999;background:#fff;color:#222;padding:0;container-type:inline-size;font-family:Georgia,'Times New Roman',serif;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .card.red{color:#c8231a}
-.card .ix{position:absolute;left:7%;top:4%}
-.card.face{background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#ffc94a,#e0442f) border-box;border:3px solid transparent}
-.card.face .big{font-size:2.3em;line-height:1}.card .big small{display:block;font-size:.4em;margin-top:2px}
-.card .big{position:absolute;inset:auto 0 12% 0;text-align:center;font-size:2em}
+.card .ix{position:absolute;left:3%;top:3%;width:19%;text-align:center;font:700 16cqw/.95 Georgia,'Times New Roman',serif;letter-spacing:-.06em}
+.card .ix i{display:block;font-style:normal;font-size:.85em;letter-spacing:0}
+.card .ix.b{left:auto;top:auto;right:3%;bottom:3%;transform:rotate(180deg)}
+.card .pips{position:absolute;inset:14% 29%}
+.card .pip{position:absolute;font-size:20cqw;line-height:1;transform:translate(-50%,-50%)}
+.card .pip.f{transform:translate(-50%,-50%) rotate(180deg)}
+.card .pip.ace{font-size:48cqw}
+.card .court{position:absolute;inset:11% 21%;border:2px solid currentColor;border-radius:4px;background:#fff3cf;display:flex;flex-direction:column;overflow:hidden}
+.card .court span{flex:1;display:grid;place-items:center;font-size:29cqw;line-height:1;position:relative}
+.card .court span:first-child{border-bottom:1px solid currentColor}
+.card .court span+span{transform:rotate(180deg)}
+.card .court b{position:absolute;left:6%;top:4%;font-size:.45em}
 .card.down{background:repeating-linear-gradient(45deg,#b3231a 0 6px,#d8452b 6px 12px);border:3px solid #fff;cursor:default}
 .card.sel{outline:3px solid var(--gold);outline-offset:1px}
 .stock{background:repeating-linear-gradient(45deg,#b3231a 0 6px,#d8452b 6px 12px);border:3px solid #fff;cursor:pointer}
@@ -66,6 +74,10 @@ const $=id=>document.getElementById(id);
 const SUITS=['♠','♥','♦','♣'],RANKS=['','A','2','3','4','5','6','7','8','9','10','V','D','R'];
 const NAMES=['','As','2','3','4','5','6','7','8','9','10','Valet','Dame','Roi'],SN=['pique','cœur','carreau','trèfle'];
 const FIG={11:'💂',12:'👸',13:'🤴'}; // Valet, Dame, Roi
+// where the suit symbols sit on cards 1 to 10, as on a real deck (x, y in % of the pip area; bottom half drawn upside down)
+const C4=[[0,0],[100,0],[0,100],[100,100]],C6=[...C4,[0,50],[100,50]],C8=[...C4,[0,33],[100,33],[0,67],[100,67]];
+const PIPS={1:[[50,50]],2:[[50,0],[50,100]],3:[[50,0],[50,50],[50,100]],4:C4,5:[...C4,[50,50]],6:C6,7:[...C6,[50,25]],8:[...C6,[50,25],[50,75]],
+  9:[...C8,[50,50]],10:[...C8,[50,17],[50,83]]};
 const red=c=>c.s==1||c.s==2;
 let stock,waste,found,tab,moves;
 
@@ -94,7 +106,10 @@ function after(){moves++;for(const col of tab)if(col.length&&!top(col).up)top(co
 function cardEl(c,onClick){
   const b=document.createElement('button');b.type='button';
   if(!c.up){b.className='card down';b.setAttribute('aria-label','Carte cachée');b.disabled=true;return b}
-  b.className='card'+(red(c)?' red':'')+(c.r>10?' face':'');b.innerHTML='<span class="ix">'+RANKS[c.r]+SUITS[c.s]+'</span><span class="big">'+(c.r>10?FIG[c.r]+'<small>'+SUITS[c.s]+'</small>':SUITS[c.s])+'</span>';
+  b.className='card'+(red(c)?' red':'');const S=SUITS[c.s],ix='<span class="ix">'+RANKS[c.r]+'<i>'+S+'</i></span>';
+  const half='<span>'+FIG[c.r]+'<b>'+S+'</b></span>';
+  b.innerHTML=ix.replace('ix','ix t')+(c.r>10?'<span class="court">'+half+half+'</span>'
+    :'<span class="pips">'+PIPS[c.r].map(([x,y])=>'<span class="pip'+(c.r==1?' ace':y>50?' f':'')+'" style="left:'+x+'%;top:'+y+'%">'+S+'</span>').join('')+'</span>')+ix.replace('ix','ix b');
   b.setAttribute('aria-label',NAMES[c.r]+' de '+SN[c.s]);
   b.onclick=()=>{if(onClick())after();else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}};
   return b;
