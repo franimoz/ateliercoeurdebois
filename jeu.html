@@ -32,17 +32,22 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #nav button,#bonus button{line-height:1.15;padding:4px 12px}
 #bonus{position:absolute;left:12px;top:8px;font-weight:800;color:#8fc3ff;background:rgba(36,20,14,.85);padding:4px 12px;border-radius:10px;pointer-events:none}#bonus:empty{display:none}
 #bonus button:disabled{opacity:.5;cursor:default}
-#end,#pause{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,10,6,.7);padding:16px}#end[hidden],#pause[hidden]{display:none}
-#end>div,#pause>div{background:var(--red);color:#fff;border-radius:22px;padding:26px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)}
-#end h2,#pause h2{font:400 clamp(28px,5vw,40px)/1.05 'Lilita One',sans-serif;margin:0 0 6px}#end p{margin:0 0 14px}
+#end,#pause,#math{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,10,6,.7);padding:16px}#end[hidden],#pause[hidden],#math[hidden]{display:none}
+#end>div,#pause>div,#math>div{background:var(--red);color:#fff;border-radius:22px;padding:26px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+#end h2,#pause h2,#math h2{font:400 clamp(28px,5vw,40px)/1.05 'Lilita One',sans-serif;margin:0 0 6px}#end p{margin:0 0 14px}
 #stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}#stats div{background:rgba(0,0,0,.18);border-radius:12px;padding:8px}#stats dt{font-size:13px;opacity:.9}#stats dd{margin:0;font:400 24px/1.1 'Lilita One',sans-serif;color:var(--gold)}
-#end .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#end button,#pause button{background:#fff;color:#b3231a;border-color:#fff}
+#end .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#end button,#pause button,#math button{background:#fff;color:#b3231a;border-color:#fff}
 #upg{position:absolute;left:12px;top:12px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:#2a1710;border:2px solid #2f7d3a;border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #upg h3{margin:0;font:400 22px 'Lilita One',sans-serif;color:#8fe388}#upg p{margin:2px 0 8px;font-size:14px;color:#e8d6c4}
 .ur{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #4a2a1b}.ur small{display:block;font-size:13px;color:#d9b99e}.ur em{font-style:normal;font-weight:800;color:#ffc94a}
 .ur button{flex:none;background:#2f7d3a;border-color:#2f7d3a;color:#fff;min-height:40px}.ur button:disabled{opacity:.45;cursor:default}
 #toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:var(--red);color:#fff;font:400 clamp(22px,4vw,34px)/1.1 'Lilita One',sans-serif;padding:16px 26px;border-radius:18px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4);pointer-events:none;opacity:0;transition:opacity .3s}
 #toast.on{opacity:1}
+#mq{font:400 clamp(40px,9vw,60px)/1.1 'Lilita One',sans-serif;margin:6px 0 14px}
+#ma{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+#ma button{min-width:84px;min-height:64px;font:400 32px 'Lilita One',sans-serif}
+#ma button.good{background:#2f7d3a;border-color:#2f7d3a;color:#fff}#ma button.bad{background:#5a3a2e;border-color:#5a3a2e;color:#fff}
+#mres{min-height:1.5em;font-weight:800}
 #toast small{display:block;font:700 16px Nunito,sans-serif;margin-top:4px}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
@@ -55,7 +60,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <span id="lvlbox"><span id="plv">Niveau 1</span><span id="xpbar"><span id="xpfill" style="display:block"></span></span></span>
   <span id="cash">0 €</span>
 </header>
-<div id="stage"><canvas id="cv" aria-label="Salle de la pizzeria vue de dessus"></canvas><div id="toast"></div><span id="bonus"></span><div id="pause" hidden><div><h2>Pause</h2><p>Le jeu est arrêté. Les bonus en cours attendent aussi.</p><button id="resume" type="button">Reprendre</button></div></div><div id="end" hidden><div><h2>Empire de la pizza terminé !</h2><p>Tes trois pizzerias sont complètes.</p><dl id="stats"></dl><div class="row"><button id="cont" type="button">Continuer à jouer</button><button id="again" type="button">Recommencer</button></div></div></div></div>
+<div id="stage"><canvas id="cv" aria-label="Salle de la pizzeria vue de dessus"></canvas><div id="toast"></div><span id="bonus"></span><div id="pause" hidden><div><h2>Pause</h2><p>Le jeu est arrêté. Les bonus en cours attendent aussi.</p><button id="resume" type="button">Reprendre</button></div></div><div id="math" hidden><div><h2>Résous le calcul pour gagner ton bonus</h2><p id="mq"></p><div id="ma"></div><p id="mres"></p></div></div><div id="end" hidden><div><h2>Empire de la pizza terminé !</h2><p>Tes trois pizzerias sont complètes.</p><dl id="stats"></dl><div class="row"><button id="cont" type="button">Continuer à jouer</button><button id="again" type="button">Recommencer</button></div></div></div></div>
 <footer>
   <span id="hint">Reste devant le four pour faire les pizzas, puis prends-les sur le comptoir à côté.</span>
   <span id="keys">Flèches, WASD ou ZQSD, ou glisse le doigt sur le jeu</span>
@@ -149,7 +154,7 @@ function step(e,tx,ty,sp,dt){
 
 /* input */
 const K={};
-addEventListener('keydown',e=>{if((e.code=='KeyP'||e.code=='Escape')&&!e.repeat){setPause(!paused);return}K[e.code]=true;if(/^Arrow/.test(e.code))e.preventDefault()});
+addEventListener('keydown',e=>{if((e.code=='KeyP'||e.code=='Escape')&&!e.repeat){if(!M)setPause(!paused);return}K[e.code]=true;if(/^Arrow/.test(e.code))e.preventDefault()});
 addEventListener('keyup',e=>{K[e.code]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false});
 const J={on:false,ox:0,oy:0,x:0,y:0};
@@ -340,7 +345,7 @@ function update(dt){
 
   /* random bonus tile */
   if(G.bon){const B=G.bon;B.life-=dt;
-    if(dist(P,B)<0.5&&S.money>0){const pay=Math.min(S.money,Math.max(B.price/1.2,12)*dt,B.price-B.paid);B.paid+=pay;S.money-=pay;if(B.paid>=B.price-1e-6){buyBoost(B.k);G.bon=null}}
+    if(dist(P,B)<0.5&&S.money>0){const pay=Math.min(S.money,Math.max(B.price/1.2,12)*dt,B.price-B.paid);B.paid+=pay;S.money-=pay;if(B.paid>=B.price-1e-6){G.bon=null;openMath();return}}
     if(G.bon&&B.life<=0){S.money+=B.paid;G.bon=null}}
   else{G.bonT=(G.bonT??12)-dt;if(G.bonT<=0){G.bonT=20+Math.random()*25;spawnBonus()}}
 
@@ -403,7 +408,7 @@ function person(e,o){
 
 function drawBon(){
   const B=G.bon,x=B.x-0.48,y=B.y-0.48,px=Math.max(13,Math.min(17,s*0.3)),blink=B.life<4&&Math.sin(G.time*12)>0;
-  rr(x,y,0.96,0.96,0.16,blink?'rgba(44,109,181,.5)':'#2c6db5');
+  rr(x,y,0.96,0.96,0.16,blink?'rgba(138,79,201,.5)':'#8a4fc9');
   ctx.save();ctx.beginPath();ctx.roundRect(x,y,0.96,0.96,0.16);ctx.clip();ctx.fillStyle='#ffc94a';const f=B.paid/B.price;ctx.fillRect(x,y+0.96*(1-f),0.96,0.96*f);ctx.restore();
   ctx.lineWidth=0.07;ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(B.x,B.y,0.62,-Math.PI/2,-Math.PI/2+Math.PI*2*B.life/15);ctx.stroke();
   txt(B.x,B.y-0.85,B.n,px,'#fff');txt(B.x,B.y+0.02,Math.ceil(B.price-B.paid)+' €',px,'#fff');
@@ -565,12 +570,11 @@ function arrive(){const sh=S.shops[S.lv];if(sh.del&&G.del.on){G.del.stock=sh.del
 (sh.trash||[]).forEach(i=>{if(G.tables[i]&&G.tables[i].on)G.tables[i].trash=true});G.counter=sh.counter||0;(sh.stock||[]).forEach((n,i)=>{if(G.ovens[i]&&G.ovens[i].on)G.ovens[i].stock=n});G.regCash+=Math.floor(pending(S.lv));sh.bank=0;sh.t=Date.now()}
 function go(i){if(i==S.lv||!S.shops[i])return;leave();S.lv=i;build();arrive();save();panels()}
 const BON=[{k:'speed',n:'Vitesse ×2',p:40},{k:'bake',n:'Cuisson ×2',p:60},{k:'clients',n:'Clients ×2',p:60},{k:'money',n:'Argent ×2',p:100}];
-const bPrice=b=>r5(b.p*(1+S.lv*2));
 function boostOn(k){return (S.boost[k]||0)>Date.now()}
 function spawnBonus(){
   for(let n=0;n<30;n++){const x=1.5+Math.random()*9.8,y=6.3+Math.random()*(G.H-7.3);
     if(Math.abs(x-AX)<0.9||G.tables.some(t=>dist(t,{x,y})<1.4)||G.shop.some(t=>!t.done&&dist(t,{x,y})<1.2)||dist(G.bin,{x,y})<2.3)continue;
-    const b=BON[Math.random()*BON.length|0];G.bon={k:b.k,n:b.n,x,y,paid:0,life:15,price:r5(bPrice(b)*(0.5+Math.random()))};return}
+    G.bon={k:'math',n:'Bonus ?',x,y,paid:0,life:15,price:5};return} // the bonus itself is drawn after the calcul
 }
 function buyBoost(k){const b=BON.find(x=>x.k==k);S.boost[k]=Math.max(Date.now(),S.boost[k]||0)+60000;save();panels();toast(b.n+' activé','Pendant 60 secondes')}
 let navKey='';
@@ -601,6 +605,7 @@ function hud(){
   const P=G.p,q0=G.queue[0];let h;
   if(P.carry>0&&P.type=='trash')h='Jette les restes dans la poubelle.';
   else if(P.carry>0)h='Pose les pizzas sur le comptoir, case Dépôt, ou jette-les à la poubelle.';
+  else if(G.bon&&G.bon.k=='math')h='Une case Bonus violette est apparue : achète-la (5 €) et résous le calcul pour gagner un bonus !';
   else if(G.del.on&&G.del.orders.length&&!G.dcook&&G.del.stock<G.del.orders[0])h='Commande à livrer : apporte '+(G.del.orders[0]-G.del.stock)+' pizza(s) au comptoir Livraison, à gauche.';
   else if(G.queue.some(c=>c.pat<12)&&!G.cashier)h="Des clients s'impatientent : sers-les vite à la caisse !";
   else if(G.tables.some(t=>t.trash&&!t.claim)&&!freeTable())h='Débarrasse les restes de pizza sur les tables.';
@@ -616,7 +621,7 @@ function hud(){
 
 function frame(t){
   const dt=Math.min(0.05,(t-last)/1000||0);last=t;
-  if(!paused)update(dt);draw();hud();requestAnimationFrame(frame);
+  if(!paused&&!M)update(dt);draw();hud();requestAnimationFrame(frame);
 }
 
 function resize(){dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr)}
@@ -625,8 +630,25 @@ const ro=new ResizeObserver(resize);ro.observe(stage);
 let paused=0; // Date.now() when paused, 0 while playing
 function setPause(on){if(!!paused==on)return;
   if(on){paused=Date.now();for(const k in K)K[k]=false;J.on=false;save()}
-  else{const d=Date.now()-paused;for(const k in S.boost)if(S.boost[k]>paused)S.boost[k]+=d;paused=0} // bonus timers do not run during the pause
+  else{shiftBoost(paused);paused=0}
   $('pause').hidden=!on;$('pbtn').textContent=on?'Reprendre':'Pause';(on?$('resume'):cv).focus?.()}
+function shiftBoost(t){const d=Date.now()-t;for(const k in S.boost)if(S.boost[k]>t)S.boost[k]+=d} // bonus timers do not run while the game is stopped
+
+/* ---------- mini-game: calcul for 6-7 year olds ---------- */
+let M=null;
+function mathQ(){const add=Math.random()<0.6;let a,b,r;
+  if(add){a=1+(Math.random()*10|0);b=1+(Math.random()*10|0);r=a+b} // sums up to 20
+  else{a=2+(Math.random()*11|0);b=1+(Math.random()*(a-1)|0);r=a-b} // never below 1
+  const ch=new Set([r]);while(ch.size<3){const w=r+(Math.random()<0.5?-1:1)*(1+(Math.random()*3|0));if(w>=0)ch.add(w)}
+  return{t:a+(add?' + ':' − ')+b+' = ?',r,ch:[...ch].sort((x,y)=>x-y)}}
+function openMath(){const q=mathQ();M={q,t0:Date.now(),k:BON[Math.random()*BON.length|0].k};for(const k in K)K[k]=false;J.on=false;
+  $('mq').textContent=q.t;$('mres').textContent='Choisis la bonne réponse';
+  $('ma').innerHTML=q.ch.map(v=>'<button type="button" data-v="'+v+'">'+v+'</button>').join('');$('math').hidden=false;$('ma').firstChild.focus()}
+$('ma').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!M||M.done)return;
+  if(+b.dataset.v!=M.q.r){b.classList.add('bad');b.disabled=true;$('mres').textContent='Essaie encore !';return} // a wrong answer only greys the button out
+  M.done=true;b.classList.add('good');$('mres').textContent='Bravo ! '+BON.find(x=>x.k==M.k).n;
+  setTimeout(()=>{shiftBoost(M.t0);const k=M.k;M=null;for(const c in K)K[c]=false;$('math').hidden=true;buyBoost(k)},1200)});
+
 $('pbtn').addEventListener('click',()=>setPause(!paused));$('resume').addEventListener('click',()=>setPause(false));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
 
