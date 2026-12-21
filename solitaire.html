@@ -25,6 +25,8 @@ main{background:var(--felt);margin:0 max(8px,2vw) 16px;border-radius:16px;paddin
 .card{position:absolute;left:0;top:0;width:100%;aspect-ratio:5/7;border-radius:8px;border:1px solid #999;background:#fff;color:#222;padding:4% 7%;font:800 clamp(12px,3.4vw,22px)/1 system-ui,sans-serif;text-align:left;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .card.red{color:#c8231a}
 .card .ix{position:absolute;left:7%;top:4%}
+.card.face{background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#ffc94a,#e0442f) border-box;border:3px solid transparent}
+.card.face .big{font-size:2.3em;line-height:1}.card .big small{display:block;font-size:.4em;margin-top:2px}
 .card .big{position:absolute;inset:auto 0 12% 0;text-align:center;font-size:2em}
 .card.down{background:repeating-linear-gradient(45deg,#b3231a 0 6px,#d8452b 6px 12px);border:3px solid #fff;cursor:default}
 .card.sel{outline:3px solid var(--gold);outline-offset:1px}
@@ -63,6 +65,7 @@ p.help{margin:0 max(8px,2vw) 16px;color:#d9b99e;font-size:14px;max-width:900px}@
 const $=id=>document.getElementById(id);
 const SUITS=['♠','♥','♦','♣'],RANKS=['','A','2','3','4','5','6','7','8','9','10','V','D','R'];
 const NAMES=['','As','2','3','4','5','6','7','8','9','10','Valet','Dame','Roi'],SN=['pique','cœur','carreau','trèfle'];
+const FIG={11:'💂',12:'👸',13:'🤴'}; // Valet, Dame, Roi
 const red=c=>c.s==1||c.s==2;
 let stock,waste,found,tab,moves;
 
@@ -91,7 +94,7 @@ function after(){moves++;for(const col of tab)if(col.length&&!top(col).up)top(co
 function cardEl(c,onClick){
   const b=document.createElement('button');b.type='button';
   if(!c.up){b.className='card down';b.setAttribute('aria-label','Carte cachée');b.disabled=true;return b}
-  b.className='card'+(red(c)?' red':'');b.innerHTML='<span class="ix">'+RANKS[c.r]+SUITS[c.s]+'</span><span class="big">'+SUITS[c.s]+'</span>';
+  b.className='card'+(red(c)?' red':'')+(c.r>10?' face':'');b.innerHTML='<span class="ix">'+RANKS[c.r]+SUITS[c.s]+'</span><span class="big">'+(c.r>10?FIG[c.r]+'<small>'+SUITS[c.s]+'</small>':SUITS[c.s])+'</span>';
   b.setAttribute('aria-label',NAMES[c.r]+' de '+SN[c.s]);
   b.onclick=()=>{if(onClick())after();else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}};
   return b;
