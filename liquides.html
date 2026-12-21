@@ -177,6 +177,9 @@
   .overlay-card h2 { margin: 0 0 10px; }
   .overlay-card p { color: var(--text-soft); margin: 0 0 18px; }
   .hidden { display: none !important; }
+  .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  .levels .btn { padding: 12px 6px; font-size: 1rem; }
+  .levels small { display: block; font-weight: normal; font-size: 0.75rem; opacity: 0.9; }
 
   .links-row {
     margin-top: 6px;
@@ -204,12 +207,23 @@
   <div class="pill">Coups <b id="movesVal">0</b></div>
   <button class="btn secondary" onclick="undoMove()">↩️ Annuler</button>
   <button class="btn secondary" onclick="restartLevel()">🔄 Recommencer</button>
+  <button class="btn secondary" onclick="showLevels()">🎯 Niveaux</button>
+  <button class="btn secondary" onclick="startLevel(1)">⏮ Du début</button>
 </div>
 
 <div class="board" id="board"></div>
 
 <div class="links-row">
   <button class="link-btn" onclick="reshuffleLevel()">Bloqué ? Nouveau mélange</button>
+</div>
+
+<div class="overlay hidden" id="levelOverlay">
+  <div class="overlay-card">
+    <h2>Choisis ton niveau</h2>
+    <p>Plus le niveau est haut, plus il y a de couleurs à trier.</p>
+    <div class="levels" id="levelBtns"></div>
+    <button class="link-btn" id="levelCancel" onclick="document.getElementById('levelOverlay').classList.add('hidden')">Annuler</button>
+  </div>
 </div>
 
 <div class="overlay hidden" id="winOverlay">
@@ -364,7 +378,14 @@ function showWin() {
 }
 
 function nextLevel() {
-  level++;
+  startLevel(level + 1);
+}
+
+// start any level (1 = from the beginning); the level reached is kept for the next visit
+function startLevel(l) {
+  level = l;
+  try { localStorage.setItem("liquides-level", l); } catch (e) {}
+  document.getElementById("levelOverlay").classList.add("hidden");
   document.getElementById("winOverlay").classList.add("hidden");
   moves = 0;
   moveHistory = [];
@@ -373,8 +394,16 @@ function nextLevel() {
   render();
 }
 
+function showLevels() {
+  document.getElementById("levelBtns").innerHTML = [1, 2, 3, 4, 5, 6].map(l =>
+    '<button class="btn' + (l === level ? '' : ' secondary') + '" onclick="startLevel(' + l + ')">Niveau ' + l + '<small>' + colorCount(l) + ' couleurs</small></button>').join("");
+  document.getElementById("levelOverlay").classList.remove("hidden");
+}
+
+try { level = Math.max(1, parseInt(localStorage.getItem("liquides-level"), 10) || 1); } catch (e) {}
 generateLevel(level);
 render();
+showLevels();
 </script>
 </body>
 </html>
