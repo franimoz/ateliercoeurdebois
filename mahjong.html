@@ -44,11 +44,12 @@ p.help{margin:0 max(8px,2vw) 16px;color:#d9b99e;font-size:14px}
   <span id="left"></span>
   <select id="size" aria-label="Plateau"><optgroup label="Pyramide"><option value="0">Facile</option><option value="1">Moyen</option><option value="2">Difficile</option></optgroup><optgroup label="Formes"><option value="3">Croix</option><option value="4">Cœur</option><option value="5">Tortue</option></optgroup></select>
   <button id="new" type="button">Nouvelle partie</button>
+<button type="button" onclick="Classement.open('mahjong')" aria-label="Classement">🏆</button>
 </header>
 <main><div id="board"></div></main>
 <div class="bar"><button id="undo" type="button" disabled>↩ Annuler</button><button id="hintBtn" type="button">💡 Indice</button></div>
 <p class="help">Touche deux tuiles pareilles pour les enlever. Une tuile se prend seulement si rien n'est posé dessus et qu'elle est libre à gauche ou à droite (les tuiles bloquées sont plus sombres).</p>
-<div class="overlay" id="win" hidden><div><h2>🎉 Bravo !</h2><p id="winTxt"></p><div class="row"><button type="button" id="again">Rejouer</button></div></div></div>
+<div class="overlay" id="win" hidden><div><h2>🎉 Bravo !</h2><p id="winTxt"></p><div class="row"><button type="button" id="rankBtn">🏆 Enregistrer mon score</button><button type="button" id="again">Rejouer</button></div></div></div>
 <div class="overlay" id="stuck" hidden><div><h2>😕 Plus de paire</h2><p id="stuckMsg">Aucune paire de tuiles libres ne reste.</p><div class="row"><button type="button" id="shuffle">🔀 Mélanger les tuiles</button><button type="button" id="stuckUndo">↩ Annuler le dernier coup</button></div></div></div>
 <script>
 {
@@ -92,7 +93,7 @@ const SHAPES={
      ['..............','..............','.....####.....','.....####.....'],
      ['..............','..............','......##......']]
 };
-let tiles,sel=null,hist=[],size=+(localStorage.getItem('mahjong-size')||0);if(!(size in SHAPES)&&!LAYOUTS[size])size=0;
+let t0=0,tiles,sel=null,hist=[],size=+(localStorage.getItem('mahjong-size')||0);if(!(size in SHAPES)&&!LAYOUTS[size])size=0;
 const key=(x,y,z)=>x+','+y+','+z;
 
 function positions(L){const p=[];for(const [z,x0,y0,c,r] of L)for(let y=y0;y<y0+r;y++)for(let x=x0;x<x0+c;x++)p.push({x,y,z});return p}
@@ -118,7 +119,7 @@ function solvableFaces(pos,pairFaces){ // pairFaces: optional list of faces, one
 }
 function deal(){
   const pos=boardPositions(size),f=solvableFaces(pos);
-  tiles=pos.map(t=>({...t,f:f.get(t),on:true}));sel=null;hist=[];$('win').hidden=true;$('stuck').hidden=true;render();
+  tiles=pos.map(t=>({...t,f:f.get(t),on:true}));t0=Date.now();sel=null;hist=[];$('win').hidden=true;$('stuck').hidden=true;render();
 }
 const onSet=()=>new Set(tiles.filter(t=>t.on).map(t=>key(t.x,t.y,t.z)));
 function freePair(){const set=onSet(),fr=tiles.filter(t=>t.on&&isFree(t,set)),seen={};
@@ -135,7 +136,7 @@ function tap(t){
 function resetStuck(){$('stuckMsg').textContent='Aucune paire de tuiles libres ne reste.';$('shuffle').hidden=false}
 function check(){resetStuck();
   const n=tiles.filter(t=>t.on).length;
-  if(!n){$('winTxt').textContent='Toutes les tuiles sont enlevées !';$('win').hidden=false;$('again').focus();return}
+  if(!n){const sec=Math.min(9999,Math.round((Date.now()-t0)/1000)),sc=tiles.length*10000-sec;$('rankBtn').onclick=()=>Classement.open('mahjong',sc);$('winTxt').textContent='Toutes les tuiles sont enlevées en '+Math.floor(sec/60)+' min '+sec%60+' s !';$('win').hidden=false;$('again').focus();return}
   if(!freePair())setTimeout(()=>{$('stuck').hidden=false;$('shuffle').focus()},400);
 }
 function undo(){const p=hist.pop();if(!p)return;p.forEach(t=>t.on=true);sel=null;$('stuck').hidden=true;render()}
@@ -165,5 +166,6 @@ addEventListener('resize',()=>render());
 deal();
 }
 </script>
+<script src="classement.js"></script>
 </body>
 </html>

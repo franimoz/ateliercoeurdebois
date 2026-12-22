@@ -46,11 +46,12 @@ p.help{max-width:820px;margin:0 auto 16px;padding:0 max(8px,2vw);color:#d9b99e;f
   <select id="theme" aria-label="Thème"><option value="melange">Thème : mélange</option><option value="chevaux">Thème : chevaux</option><option value="licornes">Thème : licornes</option><option value="voitures">Thème : voitures</option></select>
   <select id="players" aria-label="Joueurs"><option value="1">1 joueur</option><option value="2">2 joueurs</option></select>
   <button id="new" type="button">Nouvelle partie</button>
+<button type="button" onclick="Classement.open('memoire')" aria-label="Classement">🏆</button>
 </header>
 <div id="score" aria-live="polite"></div>
 <main><div id="grid"></div></main>
 <p class="help">Retourne deux cartes. Si elles sont pareilles, elles restent visibles ; sinon elles se retournent. À deux joueurs, celui qui trouve une paire rejoue.</p>
-<div id="win" hidden><div><h2>🎉 Bravo !</h2><p id="winTxt"></p><button type="button" id="again">Rejouer</button></div></div>
+<div id="win" hidden><div><h2>🎉 Bravo !</h2><p id="winTxt"></p><button type="button" id="rankBtn" style="margin-right:8px">🏆 Enregistrer</button><button type="button" id="again">Rejouer</button></div></div>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -94,6 +95,7 @@ function flip(c){
 function win(){
   $('winTxt').textContent=players==1?'Toutes les paires trouvées en '+moves+' coups.'
     :pts[0]==pts[1]?'Égalité, '+pts[0]+' paires chacun !':'Le joueur '+(pts[0]>pts[1]?1:2)+' gagne avec '+Math.max(...pts)+' paires contre '+Math.min(...pts)+'.';
+  const sc=cards.length/2*1000-moves;$('rankBtn').hidden=players!=1;$('rankBtn').onclick=()=>Classement.open('memoire',sc);
   $('win').hidden=false;$('again').focus();
 }
 $('size').value=localStorage.getItem('memory-size')||6;$('players').value=localStorage.getItem('memory-players')||1;$('theme').value=localStorage.getItem('memory-theme')||'melange';$('theme').onchange=deal;
@@ -101,5 +103,6 @@ $('size').onchange=deal;$('players').onchange=deal;$('new').onclick=deal;$('agai
 deal();
 }
 </script>
+<script src="classement.js"></script>
 </body>
 </html>

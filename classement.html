@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Classements</title>
+<link rel="icon" href="favicon.ico">
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#24140e;color:#fbecd6;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px max(12px,3vw) 32px}
+a.back{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #6a3c28;background:#3a2117;color:#fbecd6;font-weight:800;text-decoration:none}
+a.back:focus-visible{outline:3px solid #ffc94a;outline-offset:2px}
+h1{font:800 clamp(28px,5vw,42px)/1.1 system-ui,sans-serif;color:#fff;margin:16px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:16px}
+section{background:#3a2117;border-radius:16px;padding:14px 18px}
+h2{font:800 20px/1.2 system-ui,sans-serif;margin:0 0 4px;color:#fff}
+.cl-list{margin:6px 0;padding-left:26px}.cl-list li{padding:2px 0}.cl-list b{color:#ffc94a}
+p.note{color:#d9b99e;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="jeu.html">← Jeux</a>
+  <h1>🏆 Classements</h1>
+  <p class="note">Le meilleur score de chaque joueur, top 10 par jeu. On enregistre son score à la fin d'une partie gagnée.</p>
+  <div class="grid" id="grid"></div>
+</main>
+<script src="classement.js"></script>
+<script>
+for (const [k, g] of Object.entries(Classement.GAMES)) {
+  const s = document.createElement('section'), h = document.createElement('h2'), d = document.createElement('div');
+  h.textContent = g.t; s.append(h, d); document.getElementById('grid').append(s); Classement.render(k, d);
+}
+</script>
+</body>
+</html>

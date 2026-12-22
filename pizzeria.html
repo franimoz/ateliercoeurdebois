@@ -67,6 +67,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <span id="hint">Reste devant le four pour faire les pizzas, puis prends-les sur le comptoir à côté.</span>
   <span id="keys">Flèches, WASD ou ZQSD, ou glisse le doigt sur le jeu</span>
   <button id="pbtn" type="button" aria-keyshortcuts="P">Pause</button>
+  <button id="rank" type="button">🏆 Classement</button>
   <button id="reset" type="button">Recommencer</button>
 </footer>
 <script>
@@ -666,8 +667,10 @@ function start(){
   delete S.bought;
   build();arrive();panels();resize();requestAnimationFrame(frame);
 }
+$('rank').onclick=()=>{setPause(1);Classement.open('pizzeria',Math.floor(S.earned||0))};
 start();
 }
 </script>
+<script src="classement.js"></script>
 </body>
 </html>

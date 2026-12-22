@@ -59,6 +59,7 @@ p.help{margin:0 max(8px,2vw) 16px;color:#d9b99e;font-size:14px;max-width:900px}@
   <button id="undo" type="button" disabled>↩ Annuler</button>
   <button id="draw" type="button" aria-pressed="false">Pioche : 1 carte</button>
   <button id="new" type="button">Nouvelle partie</button>
+<button type="button" onclick="Classement.open('solitaire')" aria-label="Classement">🏆</button>
 </header>
 <main>
   <div class="row top">
@@ -70,7 +71,7 @@ p.help{margin:0 max(8px,2vw) 16px;color:#d9b99e;font-size:14px;max-width:900px}@
   <div class="row" id="tab"></div>
 </main>
 <p class="help">Touche une carte pour la prendre, puis touche l'endroit où la poser (une autre carte, une place vide ou une pile en haut à droite). Retouche la carte pour la lâcher. Le paquet en haut à gauche donne une ou trois nouvelles cartes. Range toutes les cartes par couleur, de l'As au Roi.</p>
-<div id="win" hidden><div><h2>Bravo !</h2><p id="winTxt"></p><button id="again" type="button">Rejouer</button></div></div>
+<div id="win" hidden><div><h2>Bravo !</h2><p id="winTxt"></p><button id="rankBtn" type="button" style="margin-right:8px">🏆 Enregistrer</button><button id="again" type="button">Rejouer</button></div></div>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -112,7 +113,7 @@ function tap(pile,i){
   if(card&&card.up){sel={pile,i};render()}
 }
 function after(){moves++;for(const col of tab)if(col.length&&!top(col).up)top(col).up=true;render();
-  if(found.every(f=>f.length==13)){$('winTxt').textContent='Partie gagnée en '+moves+' coups.';$('win').hidden=false;$('again').focus()}}
+  if(found.every(f=>f.length==13)){$('winTxt').textContent='Partie gagnée en '+moves+' coups.';const m=moves;$('rankBtn').onclick=()=>Classement.open('solitaire',m);$('win').hidden=false;$('again').focus()}}
 
 function cardEl(c,pile,i){
   const b=document.createElement('button');b.type='button';
@@ -153,5 +154,6 @@ addEventListener('resize',()=>render());
 deal();
 }
 </script>
+<script src="classement.js"></script>
 </body>
 </html>

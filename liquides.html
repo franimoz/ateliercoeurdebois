@@ -209,6 +209,7 @@
   <button class="btn secondary" onclick="restartLevel()">🔄 Recommencer</button>
   <button class="btn secondary" onclick="showLevels()">🎯 Niveaux</button>
   <button class="btn secondary" onclick="startLevel(1)">⏮ Du début</button>
+  <button class="btn secondary" onclick="Classement.open('liquides')" aria-label="Classement">🏆</button>
 </div>
 
 <div class="board" id="board"></div>
@@ -243,6 +244,7 @@
     <h2>🎉 Niveau terminé !</h2>
     <p id="winText"></p>
     <button class="btn" onclick="nextLevel()">Niveau suivant</button>
+    <button class="btn secondary" onclick="Classement.open('liquides',level)">🏆 Enregistrer</button>
   </div>
 </div>
 
@@ -433,5 +435,6 @@ generateLevel(level);
 render();
 showLevels();
 </script>
+<script src="classement.js"></script>
 </body>
 </html>
