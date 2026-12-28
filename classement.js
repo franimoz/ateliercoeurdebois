@@ -6,13 +6,14 @@ window.Classement = (() => {
   const H = { apikey: KEY, 'Content-Type': 'application/json' };
   const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   // several games pack their level into one number so that a higher level always ranks first:
-  // memory = pairs*1000 - moves, mahjong = tiles*10000 - seconds
+  // memory = pairs*1000 - moves, mahjong = tiles*10000 - seconds, sudoku = level*10000 - seconds
   const GAMES = {
     pizzeria: { t: '🍕 Pizzeria tycoon', fmt: s => s.toLocaleString('fr-CH') + ' € gagnés' },
     solitaire: { t: '🃏 Solitaire', asc: true, fmt: s => s + ' coups' },
     liquides: { t: '💧 Trie les Liquides', fmt: s => 'niveau ' + s },
     mahjong: { t: '🀄 Mahjong', fmt: s => { const n = Math.ceil(s / 10000); return n + ' tuiles en ' + mmss(n * 10000 - s) } },
-    memoire: { t: '🧠 Memory', fmt: s => { const n = Math.ceil(s / 1000); return n + ' paires en ' + (n * 1000 - s) + ' coups' } }
+    memoire: { t: '🧠 Memory', fmt: s => { const n = Math.ceil(s / 1000); return n + ' paires en ' + (n * 1000 - s) + ' coups' } },
+    sudoku: { t: '🔢 Sudoku', fmt: s => { const n = Math.ceil(s / 10000); return ['', '4×4', '6×6', '9×9 facile', '9×9 moyen', '9×9 difficile'][n] + ' en ' + mmss(n * 10000 - s) } }
   };
 
   // best score of each name, top 10

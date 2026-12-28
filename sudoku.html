@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sudoku</title>
+<link rel="icon" href="favicon.ico">
+<style>
+:root{color-scheme:dark;--bg:#24140e;--ink:#fbecd6;--red:#e0442f;--gold:#ffc94a;--panel:#3a2117}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:10px max(12px,3vw)}
+h1{font:800 clamp(24px,4vw,34px)/1.1 system-ui,sans-serif;margin:0;color:#fff}
+header a,header button,header select,.bar button{font:800 15px system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #6a3c28;background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+#time{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
+main{width:min(94vw,520px,max(280px,calc(100vh - 330px)));margin:0 auto}
+#grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border:3px solid #3a2117;border-radius:8px;overflow:hidden;background:#fff}
+.cell{aspect-ratio:1;min-width:0;border:0;border-right:1px solid #c9b8a0;border-bottom:1px solid #c9b8a0;border-radius:0;padding:0;background:#fffaf0;color:#1d5fb8;font:600 calc(min(94vw,520px)/var(--n)*.5)/1 system-ui,sans-serif;cursor:pointer;display:grid;place-items:center}
+.cell.given{color:#24140e;font-weight:800;background:#f1e4c8}
+.cell.bx{border-right:3px solid #3a2117}.cell.by{border-bottom:3px solid #3a2117}
+.cell.peer{background:#fdeec2}.cell.same{background:#ffd98a}
+.cell.bad{color:#fff;background:#c62828}
+.cell.sel{background:var(--gold);color:#24140e}.cell.sel.bad{color:#c62828}
+.cell:focus-visible{outline-offset:-3px;outline-color:#1d5fb8}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);width:92%;font-size:.56em;line-height:1.05;color:#7a5c48;font-weight:600}
+#pad{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px;margin:12px 0 8px}
+#pad button{font:800 22px system-ui,sans-serif;min-height:52px;padding:0;border-radius:10px;border:0;background:var(--gold);color:#3a2117;cursor:pointer}
+.bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar button{padding:0 6px}
+.bar button[aria-pressed=true]{background:#1d5fb8;color:#fff}
+p.help{color:#d9b99e;font-size:14px;margin:10px 0 16px}
+#win{position:fixed;inset:0;display:grid;place-items:center;background:rgba(20,10,6,.7);padding:16px}#win[hidden]{display:none}
+#win>div{background:var(--red);color:#fff;border-radius:22px;padding:24px 26px;max-width:380px;text-align:center}
+#win h2{font:800 30px/1.1 system-ui,sans-serif;margin:0 0 8px}
+#win button{font:800 16px system-ui,sans-serif;min-height:44px;padding:0 18px;margin:4px;border-radius:12px;border:0;background:#fff;color:#b3231a;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <a href="jeu.html">← Jeux</a>
+  <h1>Sudoku</h1>
+  <select id="level" aria-label="Niveau"><option value="1">Mini 4×4</option><option value="2">Moyen 6×6</option><option value="3">9×9 Facile</option><option value="4">9×9 Moyen</option><option value="5">9×9 Difficile</option></select>
+  <button id="new" type="button">Nouvelle partie</button>
+  <button type="button" onclick="Classement.open('sudoku')" aria-label="Classement">🏆</button>
+  <span id="time"></span>
+</header>
+<main>
+  <div id="grid"></div>
+  <div id="pad"></div>
+  <div class="bar">
+    <button id="undo" type="button">↩ Annuler</button>
+    <button id="erase" type="button">⌫ Effacer</button>
+    <button id="note" type="button" aria-pressed="false">✏️ Notes</button>
+    <button id="hint" type="button">💡 Indice (+30 s)</button>
+  </div>
+  <p class="help" id="help"></p>
+</main>
+<div id="win" hidden><div><h2>🎉 Bravo !</h2><p id="winTxt"></p><button type="button" id="rankBtn">🏆 Enregistrer</button><button type="button" id="again">Rejouer</button></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+// n = size, w/h = box width/height, clues = numbers to leave (fewer = harder)
+const LEVELS={1:{n:4,w:2,h:2,clues:7},2:{n:6,w:3,h:2,clues:16},3:{n:9,w:3,h:3,clues:42},4:{n:9,w:3,h:3,clues:34},5:{n:9,w:3,h:3,clues:27}};
+const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const box=(i,L)=>Math.floor(Math.floor(i/L.n)/L.h)*L.h+Math.floor(i%L.n/L.w);
+const sees=(a,b,L)=>a!=b&&(a%L.n==b%L.n||Math.floor(a/L.n)==Math.floor(b/L.n)||box(a,L)==box(b,L));
+const options=(g,i,L)=>{const used=new Set();for(let k=0;k<g.length;k++)if(g[k]&&sees(i,k,L))used.add(g[k]);const o=[];for(let v=1;v<=L.n;v++)if(!used.has(v))o.push(v);return o};
+// fills g and returns the number of solutions found, stopping at max (g keeps the solution when max is reached)
+function solve(g,L,max){
+  let best=-1,opts=null;
+  for(let i=0;i<g.length;i++)if(!g[i]){const o=options(g,i,L);if(!opts||o.length<opts.length){best=i;opts=o;if(o.length<2)break}}
+  if(best<0)return 1;
+  let c=0;
+  for(const v of shuffled(opts)){g[best]=v;c+=solve(g,L,max-c);if(c>=max)return c}
+  g[best]=0;return c;
+}
+// remove numbers one by one while the solution stays unique
+function generate(L){
+  const sol=Array(L.n*L.n).fill(0);solve(sol,L,1);
+  const puz=sol.slice();let left=puz.length;
+  for(const i of shuffled([...puz.keys()])){if(left<=L.clues)break;const v=puz[i];puz[i]=0;if(solve(puz.slice(),L,2)>1)puz[i]=v;else left--}
+  return {sol,puz};
+}
+
+let S,L,sel=-1,noting=false,hist=[]; // S = {level,sol,puz,val,notes,sec,done}, saved after each move
+const save=()=>localStorage.setItem('sudoku-game',JSON.stringify(S));
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function start(s){
+  S=s;L=LEVELS[S.level];sel=-1;hist=[];$('level').value=S.level;$('win').hidden=true;
+  document.querySelector('main').style.setProperty('--n',L.n);
+  $('help').textContent='Chaque ligne, chaque colonne et chaque bloc doit contenir une seule fois les chiffres de 1 à '+L.n+'. Touche une case, puis un chiffre. Une erreur devient rouge.';
+  $('grid').replaceChildren(...S.val.map((_,i)=>{const b=document.createElement('button');b.type='button';b.onclick=()=>{sel=i;render()};return b}));
+  $('pad').replaceChildren(...Array.from({length:L.n},(_,k)=>{const b=document.createElement('button');b.type='button';b.textContent=k+1;b.onclick=()=>put(k+1);return b}));
+  save();render();
+}
+function newGame(level){const {sol,puz}=generate(LEVELS[level]);start({level,sol,puz,val:puz.slice(),notes:puz.map(()=>[]),sec:0,done:false})}
+function change(f){hist.push(JSON.stringify([S.val,S.notes]));f();save();render();check()}
+function setValue(i,v){S.val[i]=v;S.notes[i]=[];if(v===S.sol[i])S.notes=S.notes.map((o,k)=>sees(i,k,L)?o.filter(x=>x!=v):o)}
+function put(v){
+  if(S.done||sel<0||S.puz[sel])return;
+  if(noting){if(!S.val[sel])change(()=>{const o=S.notes[sel];S.notes[sel]=o.includes(v)?o.filter(x=>x!=v):[...o,v]})}
+  else if(S.val[sel]!=v)change(()=>setValue(sel,v));
+}
+function erase(){if(!S.done&&sel>=0&&!S.puz[sel]&&(S.val[sel]||S.notes[sel].length))change(()=>{S.val[sel]=0;S.notes[sel]=[]})}
+function undo(){if(S.done||!hist.length)return;[S.val,S.notes]=JSON.parse(hist.pop());save();render()}
+// fills the selected cell if it is empty or wrong, otherwise any such cell
+function hint(){
+  if(S.done)return;
+  const todo=[...S.val.keys()].filter(i=>S.val[i]!=S.sol[i]);
+  if(!todo.includes(sel))sel=todo[Math.random()*todo.length|0];
+  S.sec+=30;change(()=>setValue(sel,S.sol[sel]));
+}
+function check(){
+  if(S.val.some((v,i)=>v!=S.sol[i]))return;
+  S.done=true;save();render();
+  const sc=S.level*10000-Math.min(9999,S.sec);
+  $('winTxt').textContent='Grille terminée en '+mmss(S.sec)+'.';$('rankBtn').onclick=()=>Classement.open('sudoku',sc);
+  $('win').hidden=false;$('again').focus();
+}
+function render(){
+  [...$('grid').children].forEach((b,i)=>{
+    const v=S.val[i],x=i%L.n,y=Math.floor(i/L.n),bad=v&&v!=S.sol[i];
+    b.className='cell'+(S.puz[i]?' given':'')+((x+1)%L.w==0&&x<L.n-1?' bx':'')+((y+1)%L.h==0&&y<L.n-1?' by':'')
+      +(sel>=0&&sees(sel,i,L)?' peer':'')+(sel>=0&&v&&v==S.val[sel]?' same':'')+(bad?' bad':'')+(i==sel?' sel':'');
+    b.innerHTML=v||(S.notes[i].length?'<span class="notes">'+Array.from({length:L.n},(_,k)=>'<span>'+(S.notes[i].includes(k+1)?k+1:'&nbsp;')+'</span>').join('')+'</span>':'');
+    b.setAttribute('aria-label','Ligne '+(y+1)+', colonne '+(x+1)+' : '+(v||'vide')+(bad?' (erreur)':''));
+  });
+  [...$('pad').children].forEach((b,k)=>b.disabled=S.val.filter((v,i)=>v==k+1&&v==S.sol[i]).length==L.n);
+  $('undo').disabled=S.done||!hist.length;$('hint').disabled=$('erase').disabled=S.done;$('time').textContent='⏱ '+mmss(S.sec);
+}
+$('undo').onclick=undo;$('erase').onclick=erase;$('hint').onclick=hint;
+$('note').onclick=()=>{noting=!noting;$('note').setAttribute('aria-pressed',noting)};
+$('new').onclick=$('again').onclick=()=>newGame(+$('level').value);$('level').onchange=()=>newGame(+$('level').value);
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT/.test(e.target.tagName)||!$('win').hidden||document.querySelector('.cl-ov'))return;
+  const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-L.n,ArrowDown:L.n}[e.key];
+  if(step){e.preventDefault();const t=sel<0?0:sel+step;if(t>=0&&t<S.val.length&&(Math.abs(step)>1||sel<0||Math.floor(t/L.n)==Math.floor(sel/L.n)))sel=t;$('grid').children[sel].focus();render()}
+  else if(e.key>='1'&&e.key<=String(L.n))put(+e.key);
+  else if(e.key=='Backspace'||e.key=='Delete')erase();
+});
+setInterval(()=>{if(S.done||document.hidden)return;S.sec++;$('time').textContent='⏱ '+mmss(S.sec);if(S.sec%5==0)save()},1000);
+let old=null;try{old=JSON.parse(localStorage.getItem('sudoku-game'))}catch(e){}
+if(old&&LEVELS[old.level]&&!old.done)start(old);else newGame(old&&LEVELS[old.level]?old.level:1);
+}
+</script>
+<script src="classement.js"></script>
+</body>
+</html>
