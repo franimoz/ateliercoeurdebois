@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Le mot en désordre</title>
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="lecture.css">
+<style>
+#pic{font-size:clamp(90px,26vw,150px);line-height:1.2}
+#slots{display:flex;justify-content:center;gap:5px;margin:8px 0 20px}
+#slots span{flex:1 1 0;max-width:56px;aspect-ratio:4/5;display:grid;place-items:center;border-radius:10px;border:3px dashed #8a5a40;font:800 clamp(18px,6.5vw,34px)/1 system-ui,sans-serif}
+#slots span.ok{border:0;background:#2f8f4e;color:#fff}
+#letters{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;min-height:134px;align-content:flex-start}
+#letters button{width:62px;height:62px;border-radius:14px;border:0;background:var(--gold);color:#3a2117;font:800 32px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 #b98514}
+#letters button.used{visibility:hidden}
+#msg{font:800 26px/1.2 system-ui,sans-serif;min-height:32px;margin:0;color:#8fe388}
+</style>
+</head>
+<body>
+<header>
+  <a href="jeu.html">← Jeux</a>
+  <h1>Le mot en désordre</h1>
+  <select id="level" aria-label="Niveau"><option value="1">Mots courts</option><option value="2">Mots moyens</option><option value="3">Mots longs</option></select>
+  <button id="new" type="button">Nouvelle partie</button>
+  <button type="button" onclick="Classement.open('desordre')" aria-label="Classement">🏆</button>
+  <span id="count"></span>
+</header>
+<main>
+  <div id="pic"></div>
+  <div id="slots"></div>
+  <div id="letters"></div>
+  <p id="msg" aria-live="polite"></p>
+  <div class="row"><button class="btn say" id="say" type="button" hidden>🔊 Écouter</button><button class="btn" id="hint" type="button">💡 Une lettre</button></div>
+  <p class="help">Regarde l'image et touche les lettres dans l'ordre pour écrire le mot.</p>
+</main>
+<script src="lecture.js"></script>
+<script src="classement.js"></script>
+<script>
+{
+const ROUNDS=10,LEN={1:[3,4],2:[5,6],3:[7,10]};
+let level,todo,word,pos,errors,t0,timer;
+function start(l){level=l;clearTimeout(timer);todo=shuffled(WORDS.filter(x=>x.w.length>=LEN[l][0]&&x.w.length<=LEN[l][1])).slice(0,ROUNDS);errors=0;t0=Date.now();next()}
+function next(){
+  if(!todo.length){win('desordre',level,t0,errors,'Tu as écrit '+ROUNDS+' mots'+(errors?', avec '+errors+' erreur'+(errors>1?'s':'')+'.':' sans une seule erreur !'),()=>start(level));return}
+  word=todo.pop();pos=0;$('count').textContent=(ROUNDS-todo.length)+' / '+ROUNDS;$('pic').textContent=word.e;$('msg').textContent='';
+  const up=[...word.w.toUpperCase()];let mix;do mix=shuffled(up);while(mix.join()==up.join());
+  $('slots').replaceChildren(...up.map(()=>document.createElement('span')));
+  $('letters').replaceChildren(...mix.map(c=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.onclick=()=>play(b);return b}));
+}
+const wanted=()=>word.w.toUpperCase()[pos];
+function play(b){
+  if(pos>=word.w.length)return;
+  if(b.textContent!=wanted()){errors++;shake(b);return}
+  b.classList.add('used');const s=$('slots').children[pos++];s.textContent=b.textContent;s.className='ok';
+  if(pos==word.w.length){$('msg').textContent='Bravo ! '+word.s;timer=setTimeout(next,1600)}
+}
+const free=()=>[...$('letters').children].filter(b=>!b.classList.contains('used'));
+$('hint').onclick=()=>{if(pos<word.w.length){errors++;play(free().find(b=>b.textContent==wanted()))}};
+$('say').onclick=()=>say(word.s);
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.key.length>1||/INPUT|SELECT/.test(e.target.tagName)||$('win')||document.querySelector('.cl-ov')||pos>=word.w.length)return;
+  const m=free().filter(b=>strip(b.textContent)==strip(e.key)),b=m.find(b=>b.textContent==wanted())||m[0];if(b)play(b);
+});
+levelMenu('desordre-level',start);
+}
+</script>
+</body>
+</html>

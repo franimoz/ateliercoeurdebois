@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mots mêlés</title>
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="lecture.css">
+<style>
+#grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));width:min(100%,max(280px,calc(100vh - 320px)));margin:4px auto 14px;background:#fffaf0;border-radius:14px;padding:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+#grid button{aspect-ratio:1;border:0;padding:0;border-radius:8px;background:none;color:#24140e;font:800 calc(min(92vw,560px)/var(--n)*.5)/1 system-ui,sans-serif;cursor:pointer;touch-action:none}
+#grid button.found{background:var(--c)}
+#grid button.sel{background:var(--gold)}
+#list{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;list-style:none;margin:0;padding:0}
+#list li{background:var(--panel);border-radius:12px;padding:6px 12px;font:800 18px/1.4 system-ui,sans-serif}
+#list li.found{background:var(--c);color:#24140e;text-decoration:line-through}
+</style>
+</head>
+<body>
+<header>
+  <a href="jeu.html">← Jeux</a>
+  <h1>Mots mêlés</h1>
+  <select id="level" aria-label="Niveau"><option value="1">Petite grille</option><option value="2">Moyenne grille</option><option value="3">Grande grille</option></select>
+  <button id="new" type="button">Nouvelle partie</button>
+  <button type="button" onclick="Classement.open('motsmeles')" aria-label="Classement">🏆</button>
+  <span id="count"></span>
+</header>
+<main>
+  <div id="grid"></div>
+  <ul id="list"></ul>
+  <p class="help" id="help"></p>
+</main>
+<script src="lecture.js"></script>
+<script src="classement.js"></script>
+<script>
+{
+// n = grid size, k = number of words, max = longest word, dirs = directions [dx,dy]
+const LEVELS={1:{n:6,k:4,max:5,dirs:[[1,0],[0,1]]},2:{n:8,k:6,max:7,dirs:[[1,0],[0,1]]},3:{n:10,k:8,max:10,dirs:[[1,0],[0,1],[1,1]]}};
+const COLORS=['#a8e6a1','#a9d4ff','#ffc2d9','#ffe08a','#d6bcff','#ffcfa3','#a5ece2','#e3e08a'];
+const PLAIN=WORDS.filter(x=>/^[a-z]+$/.test(x.w));
+const RUDE=/CUL|CON|PUTE|BITE|MERDE|SEXE/;
+function makeGrid(L){
+  for(;;){
+    const g=Array(L.n*L.n).fill(''),words=shuffled(PLAIN.filter(x=>x.w.length<=L.max)).slice(0,L.k);
+    const ok=words.slice().sort((a,b)=>b.w.length-a.w.length).every(x=>{const w=x.w.toUpperCase(),spots=[];
+      for(const [dx,dy] of L.dirs)for(let y=0;y+dy*(w.length-1)<L.n;y++)for(let c=0;c+dx*(w.length-1)<L.n;c++){const s=[...w].map((_,i)=>(y+dy*i)*L.n+c+dx*i);if(s.every((p,i)=>!g[p]||g[p]==w[i]))spots.push(s)}
+      if(!spots.length)return false;pick(spots).forEach((p,i)=>g[p]=w[i]);return true});
+    if(!ok)continue;
+    const full=g.map(c=>c||pick([...'AAEEEIIOUSNRTLMPDVBGF'])),lines=[];
+    for(let a=0;a<L.n;a++){const at=f=>Array.from({length:L.n},(_,b)=>f(b)).join('');lines.push(at(b=>full[a*L.n+b]),at(b=>full[b*L.n+a]),at(b=>full[b*L.n+a+b]&&a+b<L.n?full[b*L.n+a+b]:' '),at(b=>a+b<L.n?full[(a+b)*L.n+b]:' '))}
+    if(!RUDE.test(lines.join('|')))return {g:full,words};
+  }
+}
+let level,L,g,words,found,wrong,t0,from=-1,drag=-1,timer;
+function start(l){
+  clearTimeout(timer);level=l;L=LEVELS[l];({g,words}=makeGrid(L));found=0;wrong=0;from=drag=-1;t0=Date.now();
+  $('grid').style.setProperty('--n',L.n);
+  $('help').textContent='Glisse le doigt sur le mot, ou touche sa première puis sa dernière lettre. Les mots vont vers la droite'+(l==3?', vers le bas ou en diagonale.':' ou vers le bas.');
+  $('grid').replaceChildren(...g.map((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.setAttribute('aria-label',c+', ligne '+(Math.floor(i/L.n)+1)+', colonne '+(i%L.n+1));
+    b.onclick=e=>{if(e.detail==0)tap(i)};return b})); // detail 0 = keyboard, the pointer is handled below
+  $('list').replaceChildren(...words.map(x=>{const li=document.createElement('li');li.textContent=x.e+' '+x.w.toUpperCase();return li}));count();
+}
+const count=()=>$('count').textContent=found+' / '+L.k;
+// cells from a to b in a straight line, or null
+function line(a,b){
+  const x=a%L.n,y=Math.floor(a/L.n),dx=b%L.n-x,dy=Math.floor(b/L.n)-y,len=Math.max(Math.abs(dx),Math.abs(dy));
+  if(dx&&dy&&Math.abs(dx)!=Math.abs(dy))return null;
+  return Array.from({length:len+1},(_,i)=>(y+Math.sign(dy)*i)*L.n+x+Math.sign(dx)*i);
+}
+const show=cells=>[...$('grid').children].forEach((b,i)=>b.classList.toggle('sel',!!cells&&cells.includes(i)));
+function tryLine(a,b){
+  from=-1;show(null);const c=line(a,b);if(!c||c.length<2)return;
+  const s=c.map(i=>g[i]).join(''),r=[...s].reverse().join(''),k=words.findIndex((x,i)=>!$('list').children[i].className&&[s,r].includes(x.w.toUpperCase()));
+  if(k<0){wrong++;c.forEach(i=>shake($('grid').children[i]));return}
+  for(const el of [...c.map(i=>$('grid').children[i]),$('list').children[k]]){el.classList.add('found');el.style.setProperty('--c',COLORS[k])}
+  found++;count();
+  if(found==L.k)timer=setTimeout(()=>win('motsmeles',level,t0,0,'Tu as trouvé les '+L.k+' mots !',()=>start(level)),700);
+}
+function tap(i){if(from<0){from=i;show([i])}else if(from==i){from=-1;show(null)}else tryLine(from,i)}
+const cellAt=e=>[...$('grid').children].indexOf(document.elementFromPoint(e.clientX,e.clientY));
+$('grid').onpointerdown=e=>{const i=cellAt(e);if(i<0)return;e.preventDefault();drag=i;$('grid').setPointerCapture(e.pointerId)};
+$('grid').onpointermove=e=>{if(drag<0)return;const i=cellAt(e);if(i>=0&&i!=drag){from=-1;show(line(drag,i))}};
+$('grid').onpointerup=e=>{if(drag<0)return;const a=drag,i=cellAt(e);drag=-1;if(i==a)tap(i);else if(i>=0)tryLine(a,i);else show(null)};
+$('grid').onpointercancel=()=>{drag=-1;show(null)};
+levelMenu('motsmeles-level',start);
+}
+</script>
+</body>
+</html>

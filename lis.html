@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lis et trouve</title>
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="lecture.css">
+<style>
+#text{background:#fffaf0;color:#24140e;border-radius:16px;padding:16px;margin:8px 0 14px;font:700 clamp(24px,6.4vw,34px)/1.35 system-ui,sans-serif;min-height:3.7em;display:grid;place-items:center}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#choices button{height:clamp(130px,24vh,190px);border-radius:18px;border:4px solid transparent;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.12;padding:4px;color:#000;overflow:hidden}
+#choices .big{font-size:80px}#choices .two{font-size:54px}#choices .many{font-size:34px}
+#choices button.no{opacity:.3}#choices button.yes{border-color:#2f8f4e;background:#d9f5d6;opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <a href="jeu.html">← Jeux</a>
+  <h1>Lis et trouve</h1>
+  <select id="level" aria-label="Niveau"><option value="1">Des mots</option><option value="2">Petites phrases</option><option value="3">Grandes phrases</option></select>
+  <button id="new" type="button">Nouvelle partie</button>
+  <button type="button" onclick="Classement.open('lis')" aria-label="Classement">🏆</button>
+  <span id="count"></span>
+</header>
+<main>
+  <div id="text" aria-live="polite"></div>
+  <div id="choices"></div>
+  <div class="row"><button class="btn say" id="say" type="button" hidden>🔊 Écouter</button></div>
+  <p class="help">Lis le texte, puis touche la bonne image.</p>
+</main>
+<script src="lecture.js"></script>
+<script src="classement.js"></script>
+<script>
+{
+const ROUNDS=10;
+const get=list=>list.split(' ').map(w=>WORDS.find(x=>x.w==w));
+const ANIMALS=get('chat chien lapin singe cochon renard canard tortue lion tigre poule vache'),THINGS=get('voiture camion maison lit bateau tracteur ballon'),FOOD=get('pomme fleur banane fraise carotte citron');
+const NUM=['','un','deux','trois','quatre'];
+const howMany=(n,x)=>(n==1&&x.s.startsWith('la ')?'une':NUM[n])+' '+x.w+(n>1?'s':'');
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+// a question = {text, pics}: each picture is a list of lines, and the first one is the right answer
+const QUESTIONS={
+  1:()=>{const p=shuffled(WORDS).slice(0,4);return {text:p[0].s,pics:p.map(x=>[x.e])}},
+  2:()=>{ // on / under
+    const [a,b]=shuffled(ANIMALS),[o,q]=shuffled(THINGS),on=Math.random()<.5,pic=(x,y,up)=>up?[x.e,y.e]:[y.e,x.e];
+    return {text:cap(a.s)+' est '+(on?'sur ':'sous ')+o.s+'.',pics:[pic(a,o,on),pic(a,o,!on),pic(b,o,on),pic(a,q,on)]}},
+  3:()=>{
+    const [a,b,c,d]=shuffled(ANIMALS);
+    if(Math.random()<.5)return {text:cap(a.s)+' est entre '+b.s+' et '+c.s+'.',pics:[[b,a,c],[a,b,c],[b,c,a],[b,d,c]].map(r=>[r.map(x=>x.e).join('')])};
+    const f=pick(FOOD),[n,m,k]=shuffled([1,2,3,4]),pic=(n,x,m)=>[x.e.repeat(n),f.e.repeat(m)];
+    return {text:'Il y a '+howMany(n,a)+' et '+howMany(m,f)+'.',pics:[pic(n,a,m),pic(m,a,n),pic(k,a,m),pic(n,b,m)]}}
+};
+let level,round,errors,t0,q,timer;
+function start(l){level=l;clearTimeout(timer);round=errors=0;t0=Date.now();next()}
+function next(){
+  if(round==ROUNDS){win('lis',level,t0,errors,'Tu as tout lu'+(errors?', avec '+errors+' erreur'+(errors>1?'s':'')+'.':' sans une seule erreur !'),()=>start(level));return}
+  round++;const old=q&&q.text;do q=QUESTIONS[level]();while(q.text==old);
+  $('count').textContent=round+' / '+ROUNDS;$('text').textContent=q.text;
+  $('choices').replaceChildren(...shuffled(q.pics).map((p,i)=>{
+    const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Image '+(i+1));b.className=p.length>1&&level==2?'two':level==3?'many':'big';
+    p.forEach(l=>{const s=document.createElement('span');s.textContent=l;b.append(s)});b.onclick=()=>answer(b,p==q.pics[0]);return b}));
+}
+function answer(b,right){
+  if(!right){errors++;b.disabled=true;b.classList.add('no');shake(b);return}
+  b.classList.add('yes');[...$('choices').children].forEach(x=>x.disabled=true);timer=setTimeout(next,1100);
+}
+$('say').onclick=()=>say(q.text);
+levelMenu('lis-level',start);
+}
+</script>
+</body>
+</html>

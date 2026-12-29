@@ -1,0 +1,21 @@
+/* shared by the reading games: desordre, lis, motsmeles, histoire */
+:root{color-scheme:dark;--bg:#24140e;--ink:#fbecd6;--red:#e0442f;--gold:#ffc94a;--panel:#3a2117}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:10px max(12px,3vw)}
+h1{font:800 clamp(22px,4vw,34px)/1.1 system-ui,sans-serif;margin:0;color:#fff}
+header a,header button,header select,.btn{font:800 15px system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #6a3c28;background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+main{max-width:640px;margin:0 auto;padding:0 12px 20px;text-align:center}
+#count{margin-left:auto;font-weight:800}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+p.help{color:#d9b99e;font-size:14px}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+#win{position:fixed;inset:0;display:grid;place-items:center;background:rgba(20,10,6,.7);padding:16px;z-index:10}
+#win>div{background:var(--red);color:#fff;border-radius:22px;padding:24px 26px;max-width:380px;text-align:center}
+#win h2{font:800 30px/1.1 system-ui,sans-serif;margin:0 0 8px}
+#win button{font:800 16px system-ui,sans-serif;min-height:44px;padding:0 18px;margin:4px;border-radius:12px;border:0;background:#fff;color:#b3231a;cursor:pointer}

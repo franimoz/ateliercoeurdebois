@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>L'histoire dont tu es le héros</title>
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="lecture.css">
+<style>
+#page{background:#fffaf0;color:#24140e;border-radius:20px;padding:14px 20px 18px;margin-top:6px;text-align:left}
+#pic{font-size:clamp(60px,18vw,96px);line-height:1.25;text-align:center}
+#text{font:600 clamp(21px,5.4vw,26px)/1.5 system-ui,sans-serif;margin:6px 0 0}
+#text p{margin:0 0 6px}
+#fin{font:800 24px/1.3 system-ui,sans-serif;color:#b3231a;text-align:center;margin:10px 0 0}
+#choices{display:grid;gap:10px;margin:14px 0}
+#choices button{min-height:60px;border:0;border-radius:16px;padding:10px 16px;background:var(--gold);color:#3a2117;font:800 20px/1.25 system-ui,sans-serif;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <a href="jeu.html">← Jeux</a>
+  <h1>Le secret de la forêt</h1>
+  <span id="count"></span>
+</header>
+<main>
+  <div id="page" tabindex="-1"><div id="pic" aria-hidden="true"></div><div id="text"></div><p id="fin" hidden></p></div>
+  <div id="choices"></div>
+  <div class="row"><button class="btn" id="back" type="button">↩ Page d'avant</button><button class="btn say" id="say" type="button" hidden>🔊 Écouter</button></div>
+  <p class="help">C'est toi le héros ! Lis la page, puis choisis la suite. Il y a plusieurs fins à découvrir.</p>
+</main>
+<script src="lecture.js"></script>
+<script>
+{
+// page: e = picture, t = sentences, c = choices [text, next page]; an ending has fin = its title instead of choices
+const STORY={
+  debut:{e:'🌲🏠🌲',t:['Tu te promènes dans la forêt.','Tu vois une petite maison en bois. La porte est ouverte.','Un cheval brun te regarde.'],c:[['Entrer dans la maison','atelier'],['Parler au cheval','cheval']]},
+  atelier:{e:'🔨💗',t:['C\'est un atelier ! Ça sent bon le bois.','Sur la table, il y a un cœur en bois. Il brille.','Par terre, il y a un coffre.'],c:[['Prendre le cœur','coeur'],['Ouvrir le coffre','coffre']]},
+  cheval:{e:'🐴',t:['« Bonjour ! » dit le cheval. Il s\'appelle Noisette.','« Mon amie la licorne est perdue. Tu veux m\'aider ? »'],c:[['Oui ! Je monte sur ton dos','galop'],['Oui, mais j\'ai faim','gouter']]},
+  coeur:{e:'💗✨',t:['Le cœur est chaud dans ta main.','Il parle tout bas : « Suis la lumière. »','Une petite lumière sort par la fenêtre.'],c:[['Suivre la lumière','lumiere'],['Montrer le cœur au cheval','ailes']]},
+  coffre:{e:'🎶🗺️',t:['Dans le coffre, il y a une flûte et une vieille carte.','Tu ne peux prendre qu\'une seule chose.'],c:[['Prendre la flûte','flute'],['Prendre la carte','carte']]},
+  galop:{e:'🐎💨',t:['Noisette va très vite. Le vent souffle dans tes oreilles.','Vous arrivez devant une rivière.'],c:[['Sauter dans l\'eau','saut'],['Passer sur le pont','pont']]},
+  gouter:{e:'🥕🍎',t:['Noisette rit. « Moi aussi, j\'ai faim ! »','Vous mangez des carottes et des pommes.','Une souris arrive. Elle a vu la licorne !'],c:[['Suivre la souris','souris'],['Donner une pomme à la souris','cle']]},
+  lumiere:{e:'✨🌲',t:['La lumière danse entre les arbres.','Elle s\'arrête devant une grotte. Il fait noir dedans.'],c:[['Entrer dans la grotte','grotte'],['Appeler très fort','appel']]},
+  ailes:{e:'🐴💗',t:['Le cheval pose son nez sur le cœur.','Pouf ! Il a maintenant deux grandes ailes.','« Monte vite ! » dit-il.'],c:[['Voler vers les nuages','nuages'],['Voler vers la montagne','montagne']]},
+  flute:{e:'🎶🐰',t:['Tu joues une petite musique.','Des lapins arrivent et dansent.','Un renard te fait signe avec sa queue.'],c:[['Jouer encore','finBal'],['Suivre le renard','renard']]},
+  carte:{e:'🗺️',t:['Sur la carte, tu vois un pont et une montagne.','Il y a une croix rouge près du pont.'],c:[['Aller au pont','pont'],['Aller à la montagne','montagne']]},
+  saut:{e:'💦🐟',t:['Plouf ! L\'eau est froide, mais pas profonde.','Un gros poisson rit. « Vous voulez de l\'aide ? »'],c:[['Oui, merci !','finPoisson'],['Non, on va au pont','pont']]},
+  pont:{e:'🌉🐢',t:['Le pont est très vieux.','Au milieu, une grosse tortue dort. Tu ne peux pas passer.'],c:[['Attendre sans faire de bruit','finTortue'],['Chanter une chanson','chanson']]},
+  chanson:{e:'🐢🎵',t:['La tortue ouvre un œil. « J\'aime ta chanson ! »','« Il y a un coffre sous le pont.','Et il y a une licorne dans la grotte, là-bas. »'],c:[['Regarder sous le pont','finTresor'],['Aller à la grotte','grotte']]},
+  souris:{e:'🐭🌲',t:['La souris court vite.','Elle s\'arrête devant une grotte.','Tu entends quelqu\'un pleurer.'],c:[['Entrer dans la grotte','grotte'],['Appeler très fort','appel']]},
+  cle:{e:'🐭🔑',t:['La souris est contente. « Merci ! »','Elle te donne une clé en or.','« Elle ouvre la porte du grand arbre. »'],c:[['Chercher le grand arbre','finArbre'],['Demander où est la licorne','souris']]},
+  renard:{e:'🦊',t:['Le renard marche devant toi. Puis il s\'arrête.','« À gauche, il y a le pont. À droite, il y a la grotte. »'],c:[['Aller à gauche','pont'],['Aller à droite','grotte']]},
+  appel:{e:'🗣️🦄',t:['« Il y a quelqu\'un ? »','Une voix douce répond : « Oui ! Je suis la licorne. Je suis coincée ! »'],c:[['Entrer pour l\'aider','grotte'],['Chercher une corde','corde']]},
+  corde:{e:'💪🦄',t:['Tu trouves une longue corde.','Tu tires, tu tires, tu tires…','La licorne sort de la grotte !'],c:[['Faire un câlin à la licorne','finLicorne'],['Demander un vœu','finVoeu']]},
+  grotte:{e:'🦄',t:['Dans la grotte, il y a une licorne blanche.','Son pied est coincé sous une branche. Elle a un peu peur.'],c:[['Pousser la branche','finLicorne'],['Lui parler doucement','doux']]},
+  doux:{e:'🦄✨',t:['« N\'aie pas peur », dis-tu.','La licorne se calme. Tu enlèves la branche.','Sa corne s\'allume. Toute la grotte brille !'],c:[['Demander un vœu','finVoeu'],['Regarder les murs','finDessins']]},
+  nuages:{e:'☁️🐴☁️',t:['Les nuages sont doux comme du coton.','Une étoile te fait un clin d\'œil.'],c:[['Aller voir l\'étoile','finEtoile'],['Descendre sur la montagne','montagne']]},
+  montagne:{e:'⛰️🐻',t:['Sur la montagne, il y a de la neige.','Un ours fait un bonhomme de neige. Plus bas, tu vois une grotte.'],c:[['Aider l\'ours','finOurs'],['Descendre à la grotte','grotte']]},
+  finBal:{e:'🐰🎶🦊',fin:'Le bal de la forêt',t:['Tous les animaux arrivent : les lapins, le renard et même un hibou.','Vous dansez jusqu\'à la nuit. Quelle belle fête !']},
+  finPoisson:{e:'🐟👑',fin:'Le roi de la rivière',t:['Le poisson vous porte sur son dos.','C\'est le roi de la rivière ! Il te donne une perle bleue.','Tu peux revenir nager quand tu veux.']},
+  finTortue:{e:'🐢💤',fin:'La sieste',t:['Tu attends. Il fait chaud. Tu fermes les yeux.','Tu dors contre la tortue toute la journée.','C\'est la meilleure sieste du monde !']},
+  finTresor:{e:'💎👑',fin:'Le trésor du pont',t:['Tu ouvres le coffre. Il est plein de pierres qui brillent !','Tu en donnes à tous tes amis.']},
+  finArbre:{e:'🌳🚪',fin:'La maison dans l\'arbre',t:['Tu tournes la clé. Clic ! La porte s\'ouvre.','Dans l\'arbre, il y a une petite chambre avec plein de livres.','C\'est ta cabane secrète !']},
+  finLicorne:{e:'🦄💗',fin:'L\'amie licorne',t:['La licorne est libre ! Elle pose sa tête sur ton épaule.','« Merci ! Tu as un grand cœur. »','Maintenant, vous êtes amis pour toujours.']},
+  finVoeu:{e:'🦄🌠',fin:'Le vœu magique',t:['« Ferme les yeux », dit la licorne.','Tu penses très fort à ton vœu.','Et toi, quel vœu as-tu fait ? Dis-le à quelqu\'un que tu aimes.']},
+  finDessins:{e:'🖐️🐎',fin:'Les dessins très vieux',t:['Sur les murs, il y a des dessins de chevaux et de mains.','Des enfants les ont faits il y a très, très longtemps.','Tu poses ta main à côté de leurs mains.']},
+  finEtoile:{e:'⭐🌙',fin:'Le voyage dans le ciel',t:['L\'étoile te donne un peu de sa lumière.','Tu la mets dans ta poche.','Ce soir, elle brillera près de ton lit.']},
+  finOurs:{e:'🐻⛄',fin:'Le bonhomme de neige',t:['Tu mets une carotte pour faire le nez. L\'ours est très content.','Après, vous buvez un bon chocolat chaud.']}
+};
+const ENDINGS=Object.keys(STORY).filter(k=>STORY[k].fin);
+let path=['debut'],seen=[];
+try{seen=JSON.parse(localStorage.getItem('histoire-fins')||'[]').filter(k=>ENDINGS.includes(k))}catch(e){}
+function go(id){path.push(id);show();$('page').focus({preventScroll:true});scrollTo(0,0)}
+function show(){
+  const id=path[path.length-1],p=STORY[id];synth?.cancel();
+  if(p.fin&&!seen.includes(id)){seen.push(id);localStorage.setItem('histoire-fins',JSON.stringify(seen))}
+  $('pic').textContent=p.e;$('text').replaceChildren(...p.t.map(s=>{const e=document.createElement('p');e.textContent=s;return e}));
+  $('fin').hidden=!p.fin;$('fin').textContent=p.fin?'⭐ Fin : '+p.fin+' ⭐':'';
+  $('count').textContent='⭐ Fins trouvées : '+seen.length+' / '+ENDINGS.length;$('back').disabled=path.length<2;
+  const again=()=>{path=['debut'];show();scrollTo(0,0)};
+  $('choices').replaceChildren(...(p.c||[['Recommencer l\'histoire',null]]).map(([t,to])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>to?go(to):again();return b}));
+}
+$('back').onclick=()=>{path.pop();show()};
+$('say').onclick=()=>{const p=STORY[path[path.length-1]];say([...p.t,...(p.c||[]).map(c=>c[0]+'.')].join(' '))};
+show();
+}
+</script>
+</body>
+</html>
