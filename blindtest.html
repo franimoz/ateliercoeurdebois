@@ -280,7 +280,7 @@ async function start(){
 function next(){
   music().pause();
   if(G.i+1>=G.songs.length){end();return}
-  Object.assign(G,{i:G.i+1,phase:'ready',left:CLIP,started:false,who:-1,got:{t:false,a:false}});$('gT').value=$('gA').value='';save();show();
+  Object.assign(G,{i:G.i+1,phase:'ready',left:CLIP,started:false,who:-1,got:{t:false,a:false}});$('gerr').textContent='';$('gT').value=$('gA').value='';save();show();
 }
 async function play(again){
   if(busy)return;busy=true;$('gerr').textContent='';
@@ -295,7 +295,11 @@ async function play(again){
 function pause(){if(G.phase!='play')return;music().pause();G.phase='pause';save();draw()}
 function buzz(i){if(!['play','pause','buzz'].includes(G.phase)||G.mode=='s'||busy)return;if(G.phase=='play')music().pause();else if(G.phase=='buzz'&&i!=G.who&&G.who>=0)return;G.phase='buzz';G.who=i;save();draw()}
 function award(k){G.got[k]=true;G.teams[G.who].s++;if(G.got.t&&G.got.a)reveal();else{save();draw()}}
-function reveal(){music().pause();G.phase='shown';G.who=-1;save();draw()}
+const listen=f=>f().catch(e=>{if(e.name!='AbortError')$('gerr').textContent=e.message});
+function reveal(){ // the song goes on while the answer is shown
+  if(busy)return;
+  if(G.started&&G.phase!='play')listen(()=>music().resume());
+  G.phase='shown';G.who=-1;save();draw()}
 function show(){$('setup').hidden=true;$('game').hidden=false;$('quit').hidden=false;draw();scrollTo(0,0)}
 function draw(){
   const s=song(),p=G.phase,shown=p=='shown';
@@ -310,7 +314,7 @@ function draw(){
   if(p=='buzz'){if(!G.got.t)B('✅ Titre +1','big',()=>award('t'));if(!G.got.a)B('✅ '+second()+' +1','big',()=>award('a'));
     B(G.left>0?'▶ On continue':'↩ Aux autres','big dark',()=>{if(G.left>0)play();else{G.phase='pause';G.who=-1;save();draw()}})}
   if(p!='shown')B('👀 Réponse','big gold',reveal);
-  if(shown){B('🔊 Écouter encore','big dark',()=>{music().play(s).catch(e=>{if(e.name!='AbortError')$('gerr').textContent=e.message})});B(G.i+1<G.songs.length?'Chanson suivante ▶':'🏆 Résultat','big',next)}
+  if(shown){B('⏹ Stop','big dark',()=>music().pause());B('🔊 Réécouter','big dark',()=>listen(()=>music().play(s)));B(G.i+1<G.songs.length?'Chanson suivante ▶':'🏆 Résultat','big',next)}
   $('ctl').replaceChildren(...c);
   $('solo').hidden=G.mode!='s'||shown||p=='ready';$('gA').placeholder=second();$('gA').setAttribute('aria-label',second());
   $('cards').replaceChildren(...G.teams.map((t,i)=>{
