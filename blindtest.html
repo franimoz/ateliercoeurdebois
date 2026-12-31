@@ -63,8 +63,12 @@ ol.rank{list-style:none;padding:0;margin:0;font:800 22px/1.7 system-ui,sans-seri
         <div class="line"><input id="cid" aria-label="Client ID Spotify" placeholder="Client ID (pas le « Client secret »)" autocomplete="off" spellcheck="false"><button class="btn" id="login" type="button">Se connecter à Spotify</button></div>
       </div>
       <div id="spotOk" hidden>
-        <p>✅ Connecté à Spotify. Choisis une de tes playlists, ou colle son lien :</p>
-        <div class="line"><select id="lists" aria-label="Mes playlists"></select><input id="link" aria-label="Lien de la playlist" placeholder="https://open.spotify.com/playlist/…"></div>
+        <p>✅ Connecté à Spotify. Cherche un artiste, un style ou une de tes playlists. Tu peux en ajouter plusieurs :</p>
+        <form class="line" id="findForm"><input id="find" type="search" aria-label="Chercher sur Spotify" placeholder="🔎 ex. ABBA, disco, ou le lien d'une playlist" autocomplete="off"><button class="btn">＋ Ajouter</button></form>
+        <p class="err" id="ferr" role="alert"></p>
+        <div class="chips" id="found"></div>
+        <div class="line"><select id="lists" aria-label="Mes playlists"></select></div>
+        <div class="chips" id="spots"></div>
         <div class="line"><select id="devs" aria-label="Où jouer la musique"></select><button class="btn" id="refresh" type="button">🔄 Actualiser</button></div>
         <p class="help" style="text-align:left">Sur téléphone, ouvre d'abord l'application Spotify et lance une chanson une seconde, puis reviens ici et touche « Actualiser ». Attention : Spotify peut afficher le titre sur l'appareil qui joue.</p>
         <button class="btn" id="logout" type="button">Se déconnecter</button>
@@ -177,19 +181,41 @@ const spotify={
   async resume(){if(set.dev)await api('PUT','/me/player/play?device_id='+set.dev);else await player.resume()}
 };
 const cleanTitle=t=>t.replace(/\s*[([][^)\]]*(remaster|version|edit|live|feat|with|mix|bande originale|from)[^)\]]*[)\]]/gi,'').replace(/\s+-\s+.*(remaster|version|edit|live|mix|from|mono|stereo).*$/i,'').trim()||t;
-async function spotifySongs(){
-  const id=($('link').value.match(/playlist[/:]([A-Za-z0-9]+)/)||[])[1]||(!$('link').value.trim()&&$('lists').value);
-  if(!id)throw Error('Choisis une playlist ou colle son lien.');
-  const out=[];let url='/playlists/'+id+'/items?limit=50';
+const toSong=t=>({t:cleanTitle(t.name),a:t.artists.map(a=>a.name).join(', '),u:t.uri,c:t.album?.images?.[0]?.url||'',pos:Math.floor(Math.random()*Math.max(0,t.duration_ms-CLIP*1000-15000))});
+// one choice of set.spot: {n,id} is a playlist, {n,q} a search
+async function songsOf(c){
+  if(c.q){ // Spotify gives 10 results at most per call
+    const ps=await Promise.all([0,10,20,30,40].map(o=>api('GET','/search?type=track&limit=10&offset='+o+'&q='+encodeURIComponent(c.q))));
+    const all=ps.flatMap(p=>p.tracks?.items||[]).filter(t=>t?.uri),by=all.filter(t=>t.artists.some(a=>norm(a.name)==norm(c.q)));
+    return (by.length>4?by:all).map(toSong); // an artist's name: only that artist, no covers
+  }
+  const out=[];let url='/playlists/'+c.id+'/items?limit=50';
   try{while(url&&out.length<1000){const p=await api('GET',url);
-    for(const x of p.items||[]){const t=x.item||x.track;if(t?.type=='track'&&t.uri&&!t.is_local)out.push({t:cleanTitle(t.name),a:t.artists.map(a=>a.name).join(', '),u:t.uri,c:t.album?.images?.[0]?.url||'',pos:Math.floor(Math.random()*Math.max(0,t.duration_ms-CLIP*1000-15000))})}
+    for(const x of p.items||[]){const t=x.item||x.track;if(t?.type=='track'&&t.uri&&!t.is_local)out.push(toSong(t))}
     url=p.next}}
   catch(e){throw e.status==403||e.status==404?Error('Spotify ne laisse pas lire cette playlist. Prends une playlist que tu as créée toi-même (tu peux y copier les chansons).'):e}
   return out;
 }
+async function spotifySongs(){
+  if($('find').value.trim())await addSpot(typed());
+  if(!set.spot.length)throw Error('Choisis une playlist ou cherche un artiste.');
+  return (await Promise.all(set.spot.map(songsOf))).flat();
+}
+let lists=[];
+const typed=()=>{const v=$('find').value.trim(),id=(v.match(/playlist[/:]([A-Za-z0-9]+)/)||[])[1];return id?{id,n:lists.find(l=>l.id==id)?.name||'Playlist'}:{q:v,n:v}};
+async function addSpot(c){
+  c.k=c.id||norm(c.q);const l=await songsOf(c);
+  if(!l.length)throw Error('Aucune chanson trouvée pour « '+c.n+' ».');
+  c.nb=l.length;set.spot=set.spot.filter(o=>o.k!=c.k).concat(c);$('find').value='';drawSetup();
+}
+function drawFind(){ // song titles are never shown here: they would give the answers away
+  const v=$('find').value.trim(),c=typed(),q=norm(v),add=(c,ico)=>el('button',ico+c.n,'chip',attempt(()=>addSpot(c),'ferr'));
+  $('found').replaceChildren(...!v?[]:c.id?[add(c,'📂 ')]:[...lists.filter(l=>q&&norm(l.name).includes(q)).slice(0,8).map(l=>add({id:l.id,n:l.name},'📂 ')),add(c,'🔎 Chansons : ')]);
+  $('spots').replaceChildren(...set.spot.map(c=>{const b=el('button',(c.q?'🎤 ':'📂 ')+c.n+' ('+c.nb+') ✕','chip',()=>{set.spot=set.spot.filter(o=>o!=c);drawSetup()});b.setAttribute('aria-pressed',true);b.setAttribute('aria-label','Enlever '+c.n);return b}));
+}
 
 // ---------- setup ----------
-const set=Object.assign({src:'t',themes:['fete','fr'],own:[],mode:'t',dev:'',teams:['Équipe 1','Équipe 2'],nb:20},load('bt-setup',{}));
+const set=Object.assign({src:'t',themes:['fete','fr'],own:[],mode:'t',dev:'',spot:[],teams:['Équipe 1','Équipe 2'],nb:20},load('bt-setup',{}));
 const themeList=()=>[...THEMES,...set.own];
 async function addArtist(name){
   const r=await fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:name,media:'music',entity:'song',attribute:'artistTerm',country:'ch',limit:80}));
@@ -206,13 +232,13 @@ function drawSetup(){
   $('themes').replaceChildren(...themeList().map(th=>{const on=set.themes.includes(th.k),b=el('button',th.t+' ('+th.s.length+')','chip',()=>{set.themes=on?set.themes.filter(k=>k!=th.k):[...set.themes,th.k];drawSetup()});b.setAttribute('aria-pressed',on);return b}));
   $('teams').replaceChildren(...set.teams.map((n,i)=>{const e=document.createElement('input');e.value=n;e.maxLength=20;e.setAttribute('aria-label','Nom de l\'équipe '+(i+1));e.oninput=()=>{set.teams[i]=e.value;store('bt-setup',set)};return e}));
   $('less').disabled=set.teams.length<2;$('more').disabled=set.teams.length>7;$('nb').value=set.nb;
-  $('resume').hidden=!G||G.over;
+  $('resume').hidden=!G||G.over;drawFind();
 }
 async function drawLists(){
   if(!tok)return;
   await drawDevices();
   const p=await api('GET','/me/playlists?limit=50');
-  $('lists').replaceChildren(new Option('Mes playlists…',''),...(p.items||[]).filter(Boolean).map(x=>new Option(x.name,x.id)));
+  $('lists').replaceChildren(new Option('Mes playlists…',''),...(lists=(p.items||[]).filter(Boolean)).map(x=>new Option(x.name,x.id)));
 }
 // where to play: in this page, or in a Spotify app / speaker (the usual choice on a phone)
 const PHONE=/Android|iPhone|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform);
@@ -229,6 +255,8 @@ $('nb').onchange=()=>{set.nb=+$('nb').value;drawSetup()};
 $('redir').textContent=REDIRECT;$('copy').onclick=()=>navigator.clipboard.writeText(REDIRECT).then(()=>$('copy').textContent='Copié ✓');
 $('cid').value=load('bt-cid','');$('login').onclick=attempt(login);$('logout').onclick=logout;
 $('devs').onchange=()=>{set.dev=$('devs').value;store('bt-setup',set)};$('refresh').onclick=attempt(drawDevices);
+$('find').oninput=drawFind;$('findForm').onsubmit=attempt(async()=>{if($('find').value.trim())await addSpot(typed())},'ferr');
+$('lists').onchange=attempt(async()=>{const l=lists.find(l=>l.id==$('lists').value);$('lists').value='';if(l)await addSpot({id:l.id,n:l.name})},'ferr');
 $('addForm').onsubmit=attempt(async()=>{await addArtist($('addArtist').value.trim());$('addArtist').value='';drawSetup()});
 
 // ---------- game ----------
