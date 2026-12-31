@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Blind test</title>
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="lecture.css">
+<style>
+main{max-width:980px}
+.box{background:var(--panel);border-radius:18px;padding:14px 18px 18px;margin:0 0 14px;text-align:left}
+.box h2{font:800 21px/1.2 system-ui,sans-serif;margin:0 0 10px;color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:700 16px system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid #6a3c28;background:#24140e;color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#3a2117}
+.line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+input,.box select{font:600 16px system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid #6a3c28;background:#fffaf0;color:#24140e;padding:0 10px;min-width:0;flex:1 1 200px}
+#teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:10px 0}
+code{background:#24140e;padding:3px 8px;border-radius:6px;color:var(--gold);overflow-wrap:anywhere}
+.big{font:800 22px system-ui,sans-serif;min-height:64px;padding:0 28px;border-radius:16px;border:0;background:#2f8f4e;color:#fff;cursor:pointer}
+.big.gold{background:var(--gold);color:#3a2117}.big.dark{background:#6a3c28;color:#fff}
+.err{color:#ffb4a8;font-weight:700}
+#stage{background:var(--panel);border-radius:22px;padding:18px;display:grid;place-items:center;gap:10px}
+#disc{width:min(210px,46vw);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:800 64px/1 system-ui,sans-serif;color:#fff;background:conic-gradient(var(--gold) calc(var(--p)*1%),#6a3c28 0);position:relative}
+#disc span{width:84%;aspect-ratio:1;border-radius:50%;background:#24140e;display:grid;place-items:center}
+#cover{width:min(210px,46vw);aspect-ratio:1;border-radius:16px;object-fit:cover}
+#answer{font:800 clamp(24px,4.5vw,38px)/1.2 system-ui,sans-serif;color:#fff}
+#answer small{display:block;font-size:.65em;color:var(--gold)}
+#ask{font-weight:800;color:var(--gold)}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.team{border-radius:18px;background:var(--c);color:#fff;overflow:hidden;display:flex;flex-direction:column;border:4px solid transparent}
+.team.on{border-color:#fff;box-shadow:0 0 0 4px var(--gold)}
+.team .buzz{border:0;background:none;color:inherit;cursor:pointer;padding:12px 8px 6px;font:800 19px/1.2 system-ui,sans-serif;flex:1;overflow-wrap:anywhere}
+.team .buzz b{display:block;font-size:46px;line-height:1.1}
+.team .adj{display:flex}.team .adj button{flex:1;min-height:44px;border:0;background:rgba(0,0,0,.25);color:#fff;font:800 20px system-ui,sans-serif;cursor:pointer}
+@media(max-width:600px){#stage{padding:12px 8px;gap:8px}#disc{width:104px;font-size:36px}#cover{width:130px}#ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}#ctl .big{font-size:17px;min-height:54px;padding:0 6px}#ctl .big:only-child{grid-column:1/3}#cards{grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.team .buzz{padding:8px 6px 4px;font-size:17px}.team .buzz b{font-size:34px}}
+ol.rank{list-style:none;padding:0;margin:0;font:800 22px/1.7 system-ui,sans-serif}
+</style>
+</head>
+<body>
+<header>
+  <a href="jeu.html">← Jeux</a>
+  <h1>🎵 Blind test</h1>
+  <button id="quit" type="button" hidden>Arrêter la partie</button>
+  <span id="count"></span>
+</header>
+
+<main id="setup">
+  <div class="row"><button id="resume" class="big gold" type="button" hidden>▶ Reprendre la partie en cours</button></div>
+  <section class="box">
+    <h2>1. La musique</h2>
+    <div class="chips"><button class="chip" id="srcT" type="button">🎶 Thèmes prêts à jouer</button><button class="chip" id="srcS" type="button">🟢 Ma playlist Spotify</button></div>
+    <div id="themesBox">
+      <p>Choisis un ou plusieurs thèmes :</p>
+      <div class="chips" id="themes"></div>
+      <form class="line" id="addForm"><input id="addArtist" aria-label="Ajouter un artiste" placeholder="Ajouter un artiste, ex. ABBA" required><button class="btn">＋ Ajouter</button></form>
+    </div>
+    <div id="spotBox">
+      <div id="spotLogin">
+        <p>Il faut Spotify Premium. À faire une seule fois, dans ton <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener" style="color:var(--gold)">tableau de bord développeur Spotify</a> : ajoute cette adresse dans « Redirect URIs », puis enregistre.</p>
+        <p class="line"><code id="redir"></code><button class="btn" id="copy" type="button">Copier</button></p>
+        <div class="line"><input id="cid" aria-label="Client ID Spotify" placeholder="Client ID (pas le « Client secret »)" autocomplete="off" spellcheck="false"><button class="btn" id="login" type="button">Se connecter à Spotify</button></div>
+      </div>
+      <div id="spotOk" hidden>
+        <p>✅ Connecté à Spotify. Choisis une de tes playlists, ou colle son lien :</p>
+        <div class="line"><select id="lists" aria-label="Mes playlists"></select><input id="link" aria-label="Lien de la playlist" placeholder="https://open.spotify.com/playlist/…"></div>
+        <div class="line"><select id="devs" aria-label="Où jouer la musique"></select><button class="btn" id="refresh" type="button">🔄 Actualiser</button></div>
+        <p class="help" style="text-align:left">Sur téléphone, ouvre d'abord l'application Spotify et lance une chanson une seconde, puis reviens ici et touche « Actualiser ». Attention : Spotify peut afficher le titre sur l'appareil qui joue.</p>
+        <button class="btn" id="logout" type="button">Se déconnecter</button>
+      </div>
+    </div>
+  </section>
+  <section class="box">
+    <h2>2. Les joueurs</h2>
+    <div class="chips"><button class="chip" id="modeT" type="button">👥 En équipes, à voix haute</button><button class="chip" id="modeS" type="button">⌨️ Seul, au clavier</button></div>
+    <div id="teamsBox"><div id="teams"></div><button class="btn" id="more" type="button">＋ Équipe</button> <button class="btn" id="less" type="button">− Équipe</button></div>
+  </section>
+  <section class="box">
+    <h2>3. C'est parti</h2>
+    <div class="line"><select id="nb" aria-label="Nombre de chansons"><option value="10">10 chansons</option><option value="15">15 chansons</option><option value="20">20 chansons</option><option value="30">30 chansons</option><option value="50">50 chansons</option></select><button class="big" id="go" type="button">Commencer</button></div>
+    <p class="err" id="err" role="alert"></p>
+  </section>
+  <p class="help">Extraits de 30 secondes fournis par iTunes. Les prénoms et les points restent sur cet appareil.</p>
+</main>
+
+<main id="game" hidden>
+  <div id="stage">
+    <div id="disc"><span id="sec"></span></div>
+    <img id="cover" alt="" hidden>
+    <div id="answer" aria-live="polite"></div>
+    <div id="ask"></div>
+    <div class="row" id="ctl" style="margin:0"></div>
+    <form id="solo" class="line" hidden><input id="gT" aria-label="Titre" placeholder="Titre" autocomplete="off"><input id="gA" autocomplete="off"><button class="btn">Valider</button></form>
+    <p class="err" id="gerr" role="alert" style="margin:0"></p>
+  </div>
+  <div id="cards"></div>
+  <p class="help" id="tip"></p>
+</main>
+
+<script src="blindtest-songs.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls,on)=>{const e=document.createElement(tag);if(tag=='button')e.type='button';e.textContent=text;if(cls)e.className=cls;if(on)e.onclick=on;return e};
+const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},store=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const COLORS=['#c62828','#1d5fb8','#2f7d3a','#8e3fa8','#b45309','#0f766e','#ad1457','#4e5d6c'];
+const CLIP=30;
+
+// ---------- music sources: play(song), pause(), resume() ----------
+const audio=new Audio();
+const itunes={
+  async play(s){audio.src=s.u;await audio.play()},
+  pause(){audio.pause()},
+  async resume(){await audio.play()}
+};
+
+// Spotify: login with PKCE (no secret, no server), then the Web Playback SDK plays in this page
+const REDIRECT=location.origin+location.pathname;
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+let tok=load('bt-spotify',null),player=null,device=null;
+async function login(){
+  const id=$('cid').value.trim();
+  if(!/^[0-9a-f]{32}$/i.test(id))throw Error('Le Client ID doit avoir 32 caractères (chiffres et lettres de a à f).');
+  store('bt-cid',id);
+  const v=b64(crypto.getRandomValues(new Uint8Array(48))),state=b64(crypto.getRandomValues(new Uint8Array(12)));
+  sessionStorage.setItem('bt-pkce',JSON.stringify({v,state}));
+  const c=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:id,response_type:'code',redirect_uri:REDIRECT,code_challenge_method:'S256',code_challenge:c,state,
+    scope:'streaming user-read-email user-read-private playlist-read-private playlist-read-collaborative user-read-playback-state user-modify-playback-state'});
+}
+async function askToken(p){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:load('bt-cid',''),...p})}),j=await r.json();
+  if(!r.ok)throw Error('Connexion Spotify refusée : '+(j.error_description||j.error||r.status));
+  tok={a:j.access_token,r:j.refresh_token||tok?.r,exp:Date.now()+j.expires_in*1000};store('bt-spotify',tok);
+}
+async function back(){ // return from the Spotify login page
+  const q=new URLSearchParams(location.search);if(!q.has('state'))return;
+  history.replaceState(null,'',location.pathname);
+  const p=JSON.parse(sessionStorage.getItem('bt-pkce')||'{}');sessionStorage.removeItem('bt-pkce');
+  if(q.get('error'))throw Error('Connexion Spotify annulée ('+q.get('error')+').');
+  if(!p.v||q.get('state')!=p.state)throw Error('Connexion Spotify interrompue, réessaie.');
+  await askToken({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIRECT,code_verifier:p.v});
+}
+async function token(){if(tok.exp<Date.now()+60000){try{await askToken({grant_type:'refresh_token',refresh_token:tok.r})}catch(e){logout();throw Error('Reconnecte-toi à Spotify.')}}return tok.a}
+function logout(){tok=null;localStorage.removeItem('bt-spotify');player?.disconnect();player=device=null;drawSetup()}
+async function api(method,path,body){
+  const r=await fetch(path.startsWith('https://api.spotify.com/')?path:'https://api.spotify.com/v1'+path,{method,headers:{Authorization:'Bearer '+await token(),...(body&&{'Content-Type':'application/json'})},body:body&&JSON.stringify(body)});
+  if(!r.ok){const j=await r.json().catch(()=>({}));const e=Error('Spotify : '+(j.error?.message||'erreur')+' ('+r.status+')');e.status=r.status;throw e}
+  const t=await r.text();try{return JSON.parse(t)}catch(e){return null} // play and pause answer with nothing useful
+}
+function connect(){
+  if(device)return Promise.resolve();
+  return new Promise((ok,ko)=>{
+    const late=setTimeout(()=>ko(Error('Le lecteur Spotify ne démarre pas. Choisis un autre appareil dans « Où jouer », ou joue avec les thèmes.')),20000);
+    const fail=m=>e=>{clearTimeout(late);ko(Error(m+(e?.message?' ('+e.message+')':'')))};
+    const init=()=>{
+      player?.disconnect();
+      player=new Spotify.Player({name:'Blind test',volume:.8,getOAuthToken:cb=>token().then(cb,()=>{})});
+      player.addListener('ready',e=>{device=e.device_id;clearTimeout(late);ok()});
+      player.addListener('not_ready',()=>{device=null});
+      player.addListener('initialization_error',fail('Ce navigateur ne peut pas lire Spotify. Choisis un autre appareil dans « Où jouer ».'));
+      player.addListener('authentication_error',fail('Reconnecte-toi à Spotify.'));
+      player.addListener('account_error',fail('Il faut un compte Spotify Premium.'));
+      player.activateElement?.();player.connect();
+    };
+    if(window.Spotify)return init();
+    window.onSpotifyWebPlaybackSDKReady=init;
+    const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=fail('Impossible de charger le lecteur Spotify.');document.head.append(s);
+  });
+}
+const spotify={
+  async play(s){if(!set.dev)await connect();const go=()=>api('PUT','/me/player/play?device_id='+(set.dev||device),{uris:[s.u],position_ms:s.pos});
+    try{await go()}catch(e){if(e.status!=404)throw e;await new Promise(r=>setTimeout(r,1500));try{await go()}catch(e){throw e.status==404?Error('Spotify ne trouve pas l\'appareil. Ouvre l\'application Spotify, lance une chanson une seconde, puis réessaie.'):e}}}, // 404: the new player is not known yet
+  pause(){if(set.dev)api('PUT','/me/player/pause?device_id='+set.dev).catch(()=>{});else player?.pause()}, // an already paused device answers with an error
+  async resume(){if(set.dev)await api('PUT','/me/player/play?device_id='+set.dev);else await player.resume()}
+};
+const cleanTitle=t=>t.replace(/\s*[([][^)\]]*(remaster|version|edit|live|feat|with|mix|bande originale|from)[^)\]]*[)\]]/gi,'').replace(/\s+-\s+.*(remaster|version|edit|live|mix|from|mono|stereo).*$/i,'').trim()||t;
+async function spotifySongs(){
+  const id=($('link').value.match(/playlist[/:]([A-Za-z0-9]+)/)||[])[1]||(!$('link').value.trim()&&$('lists').value);
+  if(!id)throw Error('Choisis une playlist ou colle son lien.');
+  const out=[];let url='/playlists/'+id+'/items?limit=50';
+  try{while(url&&out.length<1000){const p=await api('GET',url);
+    for(const x of p.items||[]){const t=x.item||x.track;if(t?.type=='track'&&t.uri&&!t.is_local)out.push({t:cleanTitle(t.name),a:t.artists.map(a=>a.name).join(', '),u:t.uri,c:t.album?.images?.[0]?.url||'',pos:Math.floor(Math.random()*Math.max(0,t.duration_ms-CLIP*1000-15000))})}
+    url=p.next}}
+  catch(e){throw e.status==403||e.status==404?Error('Spotify ne laisse pas lire cette playlist. Prends une playlist que tu as créée toi-même (tu peux y copier les chansons).'):e}
+  return out;
+}
+
+// ---------- setup ----------
+const set=Object.assign({src:'t',themes:['fete','fr'],own:[],mode:'t',dev:'',teams:['Équipe 1','Équipe 2'],nb:20},load('bt-setup',{}));
+const themeList=()=>[...THEMES,...set.own];
+async function addArtist(name){
+  const r=await fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:name,media:'music',entity:'song',attribute:'artistTerm',country:'ch',limit:80}));
+  const seen=new Set(),s=[];
+  for(const x of (await r.json()).results){const t=cleanTitle(x.trackName),k=norm(t);if(!x.previewUrl||seen.has(k)||/karaoke|tribute|instrumental/i.test(x.trackName+x.artistName+x.collectionName))continue;seen.add(k);s.push([x.artistName,t,x.previewUrl,x.artworkUrl100])}
+  if(s.length<3)throw Error('Pas assez de chansons trouvées pour « '+name+' ».');
+  const k='own-'+norm(name);set.own=set.own.filter(o=>o.k!=k).concat({k,t:'⭐ '+name,s:s.slice(0,40)}).slice(-10);if(!set.themes.includes(k))set.themes.push(k);
+}
+function drawSetup(){
+  store('bt-setup',set);
+  const press=(id,on)=>$(id).setAttribute('aria-pressed',on);
+  press('srcT',set.src=='t');press('srcS',set.src=='s');press('modeT',set.mode=='t');press('modeS',set.mode=='s');
+  $('themesBox').hidden=set.src!='t';$('spotBox').hidden=set.src!='s';$('teamsBox').hidden=set.mode!='t';$('spotLogin').hidden=!!tok;$('spotOk').hidden=!tok;
+  $('themes').replaceChildren(...themeList().map(th=>{const on=set.themes.includes(th.k),b=el('button',th.t+' ('+th.s.length+')','chip',()=>{set.themes=on?set.themes.filter(k=>k!=th.k):[...set.themes,th.k];drawSetup()});b.setAttribute('aria-pressed',on);return b}));
+  $('teams').replaceChildren(...set.teams.map((n,i)=>{const e=document.createElement('input');e.value=n;e.maxLength=20;e.setAttribute('aria-label','Nom de l\'équipe '+(i+1));e.oninput=()=>{set.teams[i]=e.value;store('bt-setup',set)};return e}));
+  $('less').disabled=set.teams.length<2;$('more').disabled=set.teams.length>7;$('nb').value=set.nb;
+  $('resume').hidden=!G||G.over;
+}
+async function drawLists(){
+  if(!tok)return;
+  await drawDevices();
+  const p=await api('GET','/me/playlists?limit=50');
+  $('lists').replaceChildren(new Option('Mes playlists…',''),...(p.items||[]).filter(Boolean).map(x=>new Option(x.name,x.id)));
+}
+// where to play: in this page, or in a Spotify app / speaker (the usual choice on a phone)
+const PHONE=/Android|iPhone|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform);
+async function drawDevices(){
+  const d=((await api('GET','/me/player/devices'))?.devices||[]).filter(x=>x.id&&!x.is_restricted&&x.id!=device);
+  if(!d.some(x=>x.id==set.dev))set.dev=PHONE&&d.length?(d.find(x=>x.is_active)||d[0]).id:'';
+  $('devs').replaceChildren(new Option('🔊 Jouer dans cette page',''),...d.map(x=>new Option('📱 Jouer sur : '+x.name,x.id)));$('devs').value=set.dev;store('bt-setup',set);
+}
+const attempt=(f,where='err')=>async e=>{e?.preventDefault?.();$(where).textContent='';try{await f(e)}catch(x){$(where).textContent=x.name=='TypeError'?'Pas de connexion internet ?':x.message}};
+$('srcT').onclick=()=>{set.src='t';drawSetup()};$('srcS').onclick=()=>{set.src='s';drawSetup()};
+$('modeT').onclick=()=>{set.mode='t';drawSetup()};$('modeS').onclick=()=>{set.mode='s';drawSetup()};
+$('more').onclick=()=>{set.teams.push('Équipe '+(set.teams.length+1));drawSetup()};$('less').onclick=()=>{set.teams.pop();drawSetup()};
+$('nb').onchange=()=>{set.nb=+$('nb').value;drawSetup()};
+$('redir').textContent=REDIRECT;$('copy').onclick=()=>navigator.clipboard.writeText(REDIRECT).then(()=>$('copy').textContent='Copié ✓');
+$('cid').value=load('bt-cid','');$('login').onclick=attempt(login);$('logout').onclick=logout;
+$('devs').onchange=()=>{set.dev=$('devs').value;store('bt-setup',set)};$('refresh').onclick=attempt(drawDevices);
+$('addForm').onsubmit=attempt(async()=>{await addArtist($('addArtist').value.trim());$('addArtist').value='';drawSetup()});
+
+// ---------- game ----------
+// G = {src,mode,teams:[{n,s}],songs,i,phase:ready|play|pause|buzz|shown,left,started,who,got:{t,a},over}; saved, so a reload loses nothing
+let G=load('bt-game',null),last=0,busy=false,lock=null;
+const music=()=>G.src=='s'?spotify:itunes,song=()=>G.songs[G.i],second=()=>song().f?'Film':'Artiste';
+const save=()=>store('bt-game',G);
+async function start(){
+  $('go').disabled=true;$('go').textContent='Préparation…';
+  try{
+    let all;
+    if(set.src=='s'){if(!tok)throw Error('Connecte-toi d\'abord à Spotify.');const c=set.dev?null:connect();c?.catch(()=>{});all=await spotifySongs();await c}
+    else all=themeList().filter(t=>set.themes.includes(t.k)).flatMap(t=>t.s.map(([a,t,u,c,f])=>({a,t,u,c,f})));
+    const uniq=[...new Map(all.map(s=>[norm(s.t+s.a.split(',')[0]),s])).values()];
+    if(!uniq.length)throw Error(set.src=='s'?'Cette playlist est vide.':'Choisis au moins un thème.');
+    const played=new Set(load('bt-played',[])),mix=shuffled(uniq),songs=[...mix.filter(s=>!played.has(s.u)),...mix.filter(s=>played.has(s.u))].slice(0,set.nb); // songs already heard come last
+    G={src:set.src,mode:set.mode,teams:(set.mode=='s'?['Moi']:set.teams).map((n,i)=>({n:n.trim()||'Équipe '+(i+1),s:0})),songs:shuffled(songs),i:-1};
+    next();
+  }finally{$('go').disabled=false;$('go').textContent='Commencer'}
+}
+function next(){
+  music().pause();
+  if(G.i+1>=G.songs.length){end();return}
+  Object.assign(G,{i:G.i+1,phase:'ready',left:CLIP,started:false,who:-1,got:{t:false,a:false}});$('gT').value=$('gA').value='';save();show();
+}
+async function play(again){
+  if(busy)return;busy=true;$('gerr').textContent='';
+  try{
+    if(again||!G.started){G.left=CLIP;await music().play(song())}else await music().resume();
+    G.started=true;G.phase='play';G.who=-1;last=Date.now();
+    if(!load('bt-played',[]).includes(song().u))store('bt-played',[...load('bt-played',[]),song().u].slice(-600));
+    navigator.wakeLock?.request('screen').then(l=>lock=l,()=>{});
+  }catch(e){if(e.name!='AbortError')$('gerr').textContent=G.src=='s'?e.message:'Cet extrait ne se lance pas. Vérifie internet, ou passe à la chanson suivante.'}
+  busy=false;save();draw();
+}
+function pause(){if(G.phase!='play')return;music().pause();G.phase='pause';save();draw()}
+function buzz(i){if(!['play','pause','buzz'].includes(G.phase)||G.mode=='s'||busy)return;if(G.phase=='play')music().pause();else if(G.phase=='buzz'&&i!=G.who&&G.who>=0)return;G.phase='buzz';G.who=i;save();draw()}
+function award(k){G.got[k]=true;G.teams[G.who].s++;if(G.got.t&&G.got.a)reveal();else{save();draw()}}
+function reveal(){music().pause();G.phase='shown';G.who=-1;save();draw()}
+function show(){$('setup').hidden=true;$('game').hidden=false;$('quit').hidden=false;draw();scrollTo(0,0)}
+function draw(){
+  const s=song(),p=G.phase,shown=p=='shown';
+  $('count').textContent='Chanson '+(G.i+1)+' / '+G.songs.length;
+  $('disc').hidden=shown;$('cover').hidden=!shown||!s.c;if(shown&&s.c)$('cover').src=s.c.replace('100x100','600x600');tick();
+  $('answer').replaceChildren(...(shown?[s.t,el('small',(s.f?'🎬 '+s.f+' · ':'')+s.a)]:p=='buzz'?[G.teams[G.who].n+' a buzzé !']:[]));
+  $('ask').textContent=shown?'':'On cherche : le titre et '+(s.f?'le film':'l\'artiste');
+  const c=[],B=(t,cls,f)=>c.push(el('button',t,cls,f));
+  if(p=='ready')B('▶ Écouter','big',()=>play());
+  if(p=='play')B('⏸ Pause','big dark',pause);
+  if(p=='pause'){if(G.left>0)B('▶ Reprendre','big',()=>play());B('🔁 Réécouter','big dark',()=>play(true))}
+  if(p=='buzz'){if(!G.got.t)B('✅ Titre +1','big',()=>award('t'));if(!G.got.a)B('✅ '+second()+' +1','big',()=>award('a'));
+    B(G.left>0?'▶ On continue':'↩ Aux autres','big dark',()=>{if(G.left>0)play();else{G.phase='pause';G.who=-1;save();draw()}})}
+  if(p!='shown')B('👀 Réponse','big gold',reveal);
+  if(shown){B('🔊 Écouter encore','big dark',()=>{music().play(s).catch(e=>{if(e.name!='AbortError')$('gerr').textContent=e.message})});B(G.i+1<G.songs.length?'Chanson suivante ▶':'🏆 Résultat','big',next)}
+  $('ctl').replaceChildren(...c);
+  $('solo').hidden=G.mode!='s'||shown||p=='ready';$('gA').placeholder=second();$('gA').setAttribute('aria-label',second());
+  $('cards').replaceChildren(...G.teams.map((t,i)=>{
+    const d=el('div','','team'+(G.who==i?' on':''));d.style.setProperty('--c',COLORS[i]);
+    const b=el('button',t.n,'buzz',()=>buzz(i)),n=el('b',t.s),a=el('div','','adj'),adj=(txt,v,label)=>{const x=el('button',txt,'',()=>{t.s=Math.max(0,t.s+v);save();draw()});x.setAttribute('aria-label',label+' '+t.n);return x};
+    b.append(n);a.append(adj('−',-1,'Enlever un point à'),adj('+',1,'Ajouter un point à'));d.append(b,a);return d}));
+  $('tip').textContent=G.mode=='s'?'Écris le titre et la réponse, puis Valider. Les petites fautes sont acceptées.':'Touche une équipe (ou son numéro au clavier) quand elle veut répondre : la musique s\'arrête. Barre d\'espace : lecture et pause. Les boutons − et + corrigent les points.';
+}
+function tick(){$('sec').textContent=Math.ceil(G.left);$('disc').style.setProperty('--p',G.left/CLIP*100)}
+setInterval(()=>{if(!G||G.phase!='play'||busy)return;const t=Date.now();G.left=Math.max(0,G.left-(t-last)/1000);last=t;tick();if(G.left<=0)pause()},200);
+function end(){
+  G.over=true;save();lock?.release();lock=null;
+  const r=G.teams.slice().sort((a,b)=>b.s-a.s),best=r.filter(t=>t.s==r[0].s),d=el('div','');d.id='win';
+  const box=el('div',''),ol=el('ol','','rank');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Résultat');
+  ol.append(...r.map(t=>el('li',['🥇','🥈','🥉'][r.findIndex(x=>x.s==t.s)]?.concat(' ',t.n,' : ',t.s)||'▫️ '+t.n+' : '+t.s)));
+  box.append(el('h2',G.mode=='s'?'🎉 '+r[0].s+' points sur '+G.songs.length*2:best.length>1?'🎉 Égalité !':'🎉 '+r[0].n+' gagne !'),ol,el('button','Nouvelle partie','',()=>{d.remove();home()}));
+  d.append(box);document.body.append(d);box.querySelector('button').focus();
+}
+function home(){if(G)music().pause();$('game').hidden=true;$('quit').hidden=true;$('setup').hidden=false;$('count').textContent='';drawSetup()}
+$('quit').onclick=()=>{if(G.phase=='play')pause();home()};
+$('resume').onclick=()=>{if(G.phase=='play')G.phase='pause';G.started=false;if(G.phase=='pause')G.phase='ready';show()}; // the player is gone after a reload: start the clip again
+$('go').onclick=attempt(start);
+
+// typed answers: accents, "the/le/la", brackets and small typos are forgiven
+function norm(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+const core=s=>norm(s.replace(/[([][^)\]]*[)\]]/g,'').trim()||s).replace(/^(the|le|la|les|l|un|une) /,'').replace(/ /g,'');
+function dist(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!=b[j-1]));p=q}return p[b.length]}
+const near=(g,s)=>{const a=core(g);return !!a&&[core(s),norm(s).replace(/ /g,'')].some(b=>b&&dist(a,b)<=Math.floor(b.length/5))};
+$('solo').onsubmit=e=>{e.preventDefault();const s=song(),t=near($('gT').value,s.t),a=(s.f?[s.f]:[s.a,...s.a.split(/,|&| feat\.? /)]).some(x=>near($('gA').value,x));G.teams[0].s+=t+a;reveal();$('ask').textContent='Titre '+(t?'✅ +1':'❌')+'   '+second()+' '+(a?'✅ +1':'❌')};
+addEventListener('keydown',e=>{
+  if($('game').hidden||$('win')||/INPUT|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  if(e.key==' '){e.preventDefault();if(G.phase=='play')pause();else if(['ready','pause'].includes(G.phase)&&(G.left>0||!G.started))play()}
+  else if(e.key>='1'&&e.key<=String(G.teams.length))buzz(e.key-1);
+});
+addEventListener('keyup',e=>{if(e.key==' '&&!$('game').hidden&&e.target.tagName=='BUTTON')e.preventDefault()}); // space must not also press the focused button
+
+drawSetup();
+attempt(async()=>{await back();drawSetup();await drawLists()})();
+}
+</script>
+</body>
+</html>
