@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Calculs croisés</title>
+<link rel="icon" href="favicon.ico">
+<style>
+:root{color-scheme:dark;--bg:#24140e;--ink:#fbecd6;--red:#e0442f;--gold:#ffc94a;--panel:#3a2117}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:10px max(12px,3vw)}
+h1{font:800 clamp(24px,4vw,34px)/1.1 system-ui,sans-serif;margin:0;color:#fff}
+header a,header button,header select,.bar button{font:800 15px system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #6a3c28;background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+#time{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
+main{width:min(94vw,560px);margin:0 auto}
+/* --u = size of a sign; a number box is 1.5u wide */
+#grid{--u:max(22px,min(94vw/(2.5*var(--c) - .6),46px,(100vh - 330px)/(2.25*var(--r) - .5)));display:grid;justify-content:center;gap:0;padding:calc(var(--u)*.2);border-radius:16px;background:#a9c3c4}
+.cell{width:calc(var(--u)*1.5);height:calc(var(--u)*1.35);border:2px solid #24343a;border-radius:7px;padding:0;background:#e2f5f4;color:#111;font:800 calc(var(--u)*.72)/1 system-ui,sans-serif;display:grid;place-items:center}
+button.cell{background:#fff;color:#1d5fb8;cursor:pointer}
+button.cell.sel{background:var(--gold);color:#24140e}
+button.cell.bad{background:#c62828;color:#fff}
+button.cell.bad.sel{box-shadow:0 0 0 4px var(--gold)}
+button.cell:focus-visible{outline-color:#1d5fb8}
+.op{width:var(--u);height:calc(var(--u)*.9);border:2px solid #24343a;border-radius:50%;background:#bfe3f2;color:#111;font:800 calc(var(--u)*.62)/1 system-ui,sans-serif;display:grid;place-items:center;place-self:center}
+#pad{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:14px 0 10px;min-height:50px}
+#pad button{font:800 22px system-ui,sans-serif;min-width:52px;min-height:50px;padding:0 8px;border-radius:10px;border:0;background:var(--gold);color:#3a2117;cursor:pointer}
+.bar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bar button{padding:0 6px}
+p.help{color:#d9b99e;font-size:14px;margin:10px 0 16px}
+#win{position:fixed;inset:0;display:grid;place-items:center;background:rgba(20,10,6,.7);padding:16px}#win[hidden]{display:none}
+#win>div{background:var(--red);color:#fff;border-radius:22px;padding:24px 26px;max-width:380px;text-align:center}
+#win h2{font:800 30px/1.1 system-ui,sans-serif;margin:0 0 8px}
+#win button{font:800 16px system-ui,sans-serif;min-height:44px;padding:0 18px;margin:4px;border-radius:12px;border:0;background:#fff;color:#b3231a;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <a href="jeu.html">← Jeux</a>
+  <h1>Calculs croisés</h1>
+  <select id="level" aria-label="Niveau"><option value="1">+ − jusqu'à 10</option><option value="2">+ − jusqu'à 20</option><option value="3">+ − × jusqu'à 50</option><option value="4">+ − × ÷ jusqu'à 100</option></select>
+  <button id="new" type="button">Nouvelle partie</button>
+  <button type="button" onclick="Classement.open('calculs')" aria-label="Classement">🏆</button>
+  <span id="time"></span>
+</header>
+<main>
+  <div id="grid"></div>
+  <div id="pad"></div>
+  <div class="bar">
+    <button id="undo" type="button">↩ Annuler</button>
+    <button id="erase" type="button">⌫ Effacer</button>
+    <button id="hint" type="button">💡 Indice +30 s</button>
+  </div>
+  <p class="help" id="help"></p>
+</main>
+<div id="win" hidden><div><h2>🎉 Bravo !</h2><p id="winTxt"></p><button type="button" id="rankBtn">🏆 Enregistrer</button><button type="button" id="again">Rejouer</button></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+// c/r = number boxes across and down, eqs = calculations to place, hide = share of the numbers to hide
+const LEVELS={1:{c:3,r:3,eqs:4,max:10,ops:'+−',hide:.4},2:{c:4,r:4,eqs:7,max:20,ops:'+−',hide:.5},3:{c:5,r:5,eqs:10,max:50,ops:'+−×',hide:.55},4:{c:5,r:6,eqs:13,max:100,ops:'+−×÷',hide:.6}};
+const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const calc=(a,o,b)=>o=='+'?a+b:o=='−'?a-b:o=='×'?a*b:a/b;
+// all calculations allowed in a level, by sign: no zero, and only tables from 2 to 10 for × and ÷
+const FACTS={};
+function facts(level){
+  if(FACTS[level])return FACTS[level];
+  const L=LEVELS[level],f={};for(const o of L.ops)f[o]=[];
+  for(let a=1;a<=L.max;a++)for(let b=1;a+b<=L.max;b++){f['+'].push([a,b,a+b]);f['−'].push([a+b,b,a])}
+  for(let a=2;a<=10;a++)for(let b=2;b<=10;b++)if(a*b<=L.max){if(f['×'])f['×'].push([a,b,a*b]);if(f['÷'])f['÷'].push([a*b,b,a])}
+  return FACTS[level]=f;
+}
+// the hidden numbers can be found one after the other, each from a calculation with a single gap: so only one solution
+function solvable(eqs,hidden){
+  const h=new Set(hidden);let more=true;
+  while(more&&h.size){more=false;for(const e of eqs){const u=e.at.filter(i=>h.has(i));if(u.length==1){h.delete(u[0]);more=true}}}
+  return !h.size;
+}
+// crossword of calculations: each new one crosses those already placed
+function layout(level){
+  const L=LEVELS[level],F=facts(level),sol={},eqs=[],used=[new Set(),new Set()],spots=[];
+  for(let y=0;y<L.r;y++)for(let x=0;x<L.c;x++){const i=y*L.c+x;if(x+2<L.c)spots.push([0,[i,i+1,i+2]]);if(y+2<L.r)spots.push([1,[i,i+L.c,i+2*L.c]])}
+  for(let pass=0;pass<4;pass++)for(const [d,at] of shuffled(spots)){
+    if(eqs.length==L.eqs)break;
+    if(at.some(i=>used[d].has(i))||(eqs.length&&!at.some(i=>sol[i])))continue;
+    for(const op of shuffled([...L.ops])){
+      const ok=F[op].filter(f=>f.every((v,k)=>!sol[at[k]]||sol[at[k]]==v));
+      if(!ok.length)continue;
+      const f=ok[Math.random()*ok.length|0];
+      at.forEach((i,k)=>{sol[i]=f[k];used[d].add(i)});eqs.push({d,at,op});break;
+    }
+  }
+  return {sol,eqs};
+}
+function generate(level){
+  const L=LEVELS[level];let best;
+  for(let t=0;t<40&&(!best||best.eqs.length<L.eqs);t++){const g=layout(level);if(!best||g.eqs.length>best.eqs.length)best=g}
+  const cells=Object.keys(best.sol).map(Number),hidden=[];
+  for(const i of shuffled(cells)){if(hidden.length>=Math.round(cells.length*L.hide))break;if(solvable(best.eqs,[...hidden,i]))hidden.push(i)}
+  return {...best,hidden};
+}
+
+let S,L,sel=-1,hist=[]; // S = {level,sol,eqs,hidden,val,sec,done}, saved after each move; val = numbers put by the player
+const save=()=>localStorage.setItem('calculs-game',JSON.stringify(S));
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const wrong=()=>S.hidden.filter(i=>S.val[i]!=S.sol[i]);
+function start(s){
+  S=s;L=LEVELS[S.level];hist=[];sel=Math.min(...wrong());$('level').value=S.level;$('win').hidden=true;
+  $('grid').style.setProperty('--c',L.c);$('grid').style.setProperty('--r',L.r);
+  const put=(tag,cls,row,col,txt)=>{const b=document.createElement(tag);b.className=cls;b.style.gridArea=row+'/'+col;b.textContent=txt;$('grid').append(b);return b};
+  $('grid').replaceChildren();
+  for(const i of Object.keys(S.sol).map(Number)){
+    const hid=S.hidden.includes(i),b=put(hid?'button':'div','cell',2*Math.floor(i/L.c)+1,2*(i%L.c)+1,hid?'':S.sol[i]);
+    if(hid){b.type='button';b.dataset.i=i;b.onclick=()=>{sel=i;render()}}
+  }
+  for(const e of S.eqs)[e.op,'='].forEach((t,k)=>{const i=e.at[k];put('div','op',2*Math.floor(i/L.c)+1+e.d,2*(i%L.c)+2-e.d,t)});
+  save();render();
+}
+function newGame(level){start({level,...generate(level),val:{},sec:0,done:false})}
+function change(f){hist.push(JSON.stringify(S.val));f();save();render();check()}
+function place(v){
+  if(S.done||sel<0)return;
+  change(()=>{S.val[sel]=v;if(v==S.sol[sel]){const w=wrong();if(w.length)sel=w.find(i=>i>sel)??w[0]}});
+}
+function erase(){if(!S.done&&S.val[sel])change(()=>{delete S.val[sel]})}
+function undo(){if(S.done||!hist.length)return;S.val=JSON.parse(hist.pop());save();render()}
+// fills the selected box if it is empty or wrong, otherwise any such box; takes the number back from a wrong box if needed
+function hint(){
+  if(S.done)return;
+  const w=wrong();if(!w.includes(sel))sel=w[Math.random()*w.length|0];
+  const v=S.sol[sel];S.sec+=30;
+  change(()=>{
+    delete S.val[sel];
+    if(!left().includes(v))delete S.val[w.find(i=>S.val[i]==v)];
+    S.val[sel]=v;
+  });
+}
+// numbers still to place
+function left(){const a=S.hidden.map(i=>S.sol[i]);for(const i of S.hidden)if(S.val[i])a.splice(a.indexOf(S.val[i]),1);return a.sort((x,y)=>x-y)}
+function check(){
+  if(wrong().length)return;
+  S.done=true;sel=-1;save();render();
+  const sc=S.level*10000-Math.min(9999,S.sec);
+  $('winTxt').textContent='Tous les calculs sont justes, en '+mmss(S.sec)+'.';$('rankBtn').onclick=()=>Classement.open('calculs',sc);
+  $('win').hidden=false;$('again').focus();
+}
+function render(){
+  const show=i=>S.hidden.includes(i)?S.val[i]||'?':S.sol[i];
+  for(const b of $('grid').querySelectorAll('button')){
+    const i=+b.dataset.i,v=S.val[i],bad=v&&v!=S.sol[i];
+    b.className='cell'+(i==sel?' sel':'')+(bad?' bad':'');b.textContent=v||'';
+    b.setAttribute('aria-label',(v||'Case vide')+(bad?' (erreur)':'')+', calcul '+S.eqs.filter(e=>e.at.includes(i)).map(e=>show(e.at[0])+' '+e.op+' '+show(e.at[1])+' = '+show(e.at[2])).join(' et '));
+    b.setAttribute('aria-pressed',i==sel);
+  }
+  $('pad').replaceChildren(...left().map(v=>{const b=document.createElement('button');b.type='button';b.textContent=v;b.onclick=()=>place(v);return b}));
+  $('undo').disabled=S.done||!hist.length;$('hint').disabled=S.done;$('erase').disabled=S.done||!S.val[sel];$('time').textContent='⏱ '+mmss(S.sec);
+}
+$('undo').onclick=undo;$('erase').onclick=erase;$('hint').onclick=hint;
+$('help').textContent='Touche une case blanche, puis le bon nombre en dessous. Les calculs se lisent de gauche à droite et de haut en bas. Une erreur devient rouge.';
+$('new').onclick=$('again').onclick=()=>newGame(+$('level').value);$('level').onchange=()=>newGame(+$('level').value);
+setInterval(()=>{if(S.done||document.hidden)return;S.sec++;$('time').textContent='⏱ '+mmss(S.sec);if(S.sec%5==0)save()},1000);
+let old=null;try{old=JSON.parse(localStorage.getItem('calculs-game'))}catch(e){}
+if(old&&LEVELS[old.level]&&!old.done)start(old);else newGame(old&&LEVELS[old.level]?old.level:1);
+}
+</script>
+<script src="classement.js"></script>
+</body>
+</html>

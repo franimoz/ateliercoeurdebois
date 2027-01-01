@@ -15,6 +15,7 @@ window.Classement = (() => {
     mahjong: { t: '🀄 Mahjong', fmt: s => { const n = Math.ceil(s / 10000); return n + ' tuiles en ' + mmss(n * 10000 - s) } },
     memoire: { t: '🧠 Memory', fmt: s => { const n = Math.ceil(s / 1000); return n + ' paires en ' + (n * 1000 - s) + ' coups' } },
     sudoku: { t: '🔢 Sudoku', fmt: levels(['4×4', '6×6', '9×9 facile', '9×9 moyen', '9×9 difficile']) },
+    calculs: { t: '➗ Calculs croisés', fmt: levels(['+ − jusqu’à 10', '+ − jusqu’à 20', '+ − × jusqu’à 50', '+ − × ÷ jusqu’à 100']) },
     desordre: { t: '🔤 Le mot en désordre', fmt: levels(['mots courts', 'mots moyens', 'mots longs']) },
     lis: { t: '👀 Lis et trouve', fmt: levels(['des mots', 'petites phrases', 'grandes phrases']) },
     motsmeles: { t: '🔎 Mots mêlés', fmt: levels(['petite grille', 'moyenne grille', 'grande grille']) }
