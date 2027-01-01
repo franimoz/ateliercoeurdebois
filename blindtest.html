@@ -262,7 +262,7 @@ $('addForm').onsubmit=attempt(async()=>{await addArtist($('addArtist').value.tri
 // ---------- game ----------
 // G = {src,mode,teams:[{n,s}],songs,i,phase:ready|play|pause|buzz|shown,left,started,who,got:{t,a},over}; saved, so a reload loses nothing
 let G=load('bt-game',null),last=0,busy=false,lock=null;
-const music=()=>G.src=='s'?spotify:itunes,song=()=>G.songs[G.i],second=()=>song().f?'Film':'Artiste';
+const music=()=>G.src=='s'?spotify:itunes,song=()=>G.songs[G.i],second=()=>song().f?'Film':song().a?'Artiste':''; // nursery rhymes have only a title to find
 const save=()=>store('bt-game',G);
 async function start(){
   $('go').disabled=true;$('go').textContent='Préparation…';
@@ -281,7 +281,7 @@ async function next(auto){
   const last=G.i+1>=G.songs.length;
   if(!auto||last)music().pause(); // with auto the new song replaces the old one: a pause sent to Spotify could arrive after it
   if(last){end();return}
-  Object.assign(G,{i:G.i+1,phase:'ready',left:CLIP,started:false,who:-1,got:{t:false,a:false}});$('gerr').textContent='';$('gT').value=$('gA').value='';save();show();
+  Object.assign(G,{i:G.i+1,phase:'ready',left:CLIP,started:false,who:-1});G.got={t:false,a:!second()};$('gerr').textContent='';$('gT').value=$('gA').value='';save();show();
   if(auto){await play();if(G.phase=='ready')music().pause()} // it did not start: silence the old one
 }
 async function play(again){
@@ -307,8 +307,8 @@ function draw(){
   const s=song(),p=G.phase,shown=p=='shown';
   $('count').textContent='Chanson '+(G.i+1)+' / '+G.songs.length;
   $('disc').hidden=shown;$('cover').hidden=!shown||!s.c;if(shown&&s.c)$('cover').src=s.c.replace('100x100','600x600');tick();
-  $('answer').replaceChildren(...(shown?[s.t,el('small',(s.f?'🎬 '+s.f+' · ':'')+s.a)]:p=='buzz'?[G.teams[G.who].n+' a buzzé !']:[]));
-  $('ask').textContent=shown?'':'On cherche : le titre et '+(s.f?'le film':'l\'artiste');
+  $('answer').replaceChildren(...(shown?[s.t,el('small',[s.f&&'🎬 '+s.f,s.a].filter(Boolean).join(' · '))]:p=='buzz'?[G.teams[G.who].n+' a buzzé !']:[]));
+  $('ask').textContent=shown?'':'On cherche : le titre'+(s.f?' et le film':s.a?' et l\'artiste':'');
   const c=[],B=(t,cls,f)=>c.push(el('button',t,cls,f));
   if(p=='ready')B('▶ Écouter','big',()=>play());
   if(p=='play')B('⏸ Pause','big dark',pause);
@@ -318,7 +318,7 @@ function draw(){
   if(p!='shown')B('👀 Réponse','big gold',reveal);
   if(shown){B('⏹ Stop','big dark',()=>music().pause());B('🔊 Réécouter','big dark',()=>listen(()=>music().play(s)));B(G.i+1<G.songs.length?'Chanson suivante ▶':'🏆 Résultat','big',()=>next(true))}
   $('ctl').replaceChildren(...c);
-  $('solo').hidden=G.mode!='s'||shown||p=='ready';$('gA').placeholder=second();$('gA').setAttribute('aria-label',second());
+  $('solo').hidden=G.mode!='s'||shown||p=='ready';$('gA').hidden=!second();$('gA').placeholder=second();$('gA').setAttribute('aria-label',second());
   $('cards').replaceChildren(...G.teams.map((t,i)=>{
     const d=el('div','','team'+(G.who==i?' on':''));d.style.setProperty('--c',COLORS[i]);
     const b=el('button',t.n,'buzz',()=>buzz(i)),n=el('b',t.s),a=el('div','','adj'),adj=(txt,v,label)=>{const x=el('button',txt,'',()=>{t.s=Math.max(0,t.s+v);save();draw()});x.setAttribute('aria-label',label+' '+t.n);return x};
@@ -332,7 +332,7 @@ function end(){
   const r=G.teams.slice().sort((a,b)=>b.s-a.s),best=r.filter(t=>t.s==r[0].s),d=el('div','');d.id='win';
   const box=el('div',''),ol=el('ol','','rank');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Résultat');
   ol.append(...r.map(t=>el('li',['🥇','🥈','🥉'][r.findIndex(x=>x.s==t.s)]?.concat(' ',t.n,' : ',t.s)||'▫️ '+t.n+' : '+t.s)));
-  box.append(el('h2',G.mode=='s'?'🎉 '+r[0].s+' points sur '+G.songs.length*2:best.length>1?'🎉 Égalité !':'🎉 '+r[0].n+' gagne !'),ol,el('button','Nouvelle partie','',()=>{d.remove();home()}));
+  box.append(el('h2',G.mode=='s'?'🎉 '+r[0].s+' points sur '+G.songs.reduce((n,s)=>n+(s.f||s.a?2:1),0):best.length>1?'🎉 Égalité !':'🎉 '+r[0].n+' gagne !'),ol,el('button','Nouvelle partie','',()=>{d.remove();home()}));
   d.append(box);document.body.append(d);box.querySelector('button').focus();
 }
 function home(){if(G)music().pause();$('game').hidden=true;$('quit').hidden=true;$('setup').hidden=false;$('count').textContent='';drawSetup()}
@@ -345,7 +345,7 @@ function norm(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowe
 const core=s=>norm(s.replace(/[([][^)\]]*[)\]]/g,'').trim()||s).replace(/^(the|le|la|les|l|un|une) /,'').replace(/ /g,'');
 function dist(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!=b[j-1]));p=q}return p[b.length]}
 const near=(g,s)=>{const a=core(g);return !!a&&[core(s),norm(s).replace(/ /g,'')].some(b=>b&&dist(a,b)<=Math.floor(b.length/5))};
-$('solo').onsubmit=e=>{e.preventDefault();const s=song(),t=near($('gT').value,s.t),a=(s.f?[s.f]:[s.a,...s.a.split(/,|&| feat\.? /)]).some(x=>near($('gA').value,x));G.teams[0].s+=t+a;reveal();$('ask').textContent='Titre '+(t?'✅ +1':'❌')+'   '+second()+' '+(a?'✅ +1':'❌')};
+$('solo').onsubmit=e=>{e.preventDefault();const s=song(),t=near($('gT').value,s.t),a=!!second()&&(s.f?[s.f]:[s.a,...s.a.split(/,|&| feat\.? /)]).some(x=>near($('gA').value,x));G.teams[0].s+=t+a;reveal();$('ask').textContent='Titre '+(t?'✅ +1':'❌')+(second()&&'   '+second()+' '+(a?'✅ +1':'❌'))};
 addEventListener('keydown',e=>{
   if($('game').hidden||$('win')||/INPUT|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   if(e.key==' '){e.preventDefault();if(G.phase=='play')pause();else if(['ready','pause'].includes(G.phase)&&(G.left>0||!G.started))play()}
