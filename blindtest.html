@@ -50,7 +50,7 @@ ol.rank{list-style:none;padding:0;margin:0;font:800 22px/1.7 system-ui,sans-seri
   <div class="row"><button id="resume" class="big gold" type="button" hidden>▶ Reprendre la partie en cours</button></div>
   <section class="box">
     <h2>1. La musique</h2>
-    <div class="chips"><button class="chip" id="srcT" type="button">🎶 Thèmes prêts à jouer</button><button class="chip" id="srcS" type="button">🟢 Ma playlist Spotify</button></div>
+    <div class="chips" id="srcs" hidden><button class="chip" id="srcT" type="button">🎶 Thèmes prêts à jouer</button><button class="chip" id="srcS" type="button">🟢 Ma playlist Spotify</button></div>
     <div id="themesBox">
       <p>Choisis un ou plusieurs thèmes :</p>
       <div class="chips" id="themes"></div>
@@ -85,7 +85,7 @@ ol.rank{list-style:none;padding:0;margin:0;font:800 22px/1.7 system-ui,sans-seri
     <div class="line"><select id="nb" aria-label="Nombre de chansons"><option value="10">10 chansons</option><option value="15">15 chansons</option><option value="20">20 chansons</option><option value="30">30 chansons</option><option value="50">50 chansons</option></select><button class="big" id="go" type="button">Commencer</button></div>
     <p class="err" id="err" role="alert"></p>
   </section>
-  <p class="help">Extraits de 30 secondes fournis par iTunes. Les prénoms et les points restent sur cet appareil.</p>
+  <p class="help">Extraits de 30 secondes fournis gracieusement par iTunes. Les prénoms et les points restent sur cet appareil.</p>
 </main>
 
 <main id="game" hidden>
@@ -248,6 +248,9 @@ async function drawDevices(){
   $('devs').replaceChildren(new Option('🔊 Jouer dans cette page',''),...d.map(x=>new Option('📱 Jouer sur : '+x.name,x.id)));$('devs').value=set.dev;store('bt-setup',set);
 }
 const attempt=(f,where='err')=>async e=>{e?.preventDefault?.();$(where).textContent='';try{await f(e)}catch(x){$(where).textContent=x.name=='TypeError'?'Pas de connexion internet ?':x.message}};
+// Spotify is offered only with blindtest.html?spotify, or on a device where a Client ID was already saved
+const withSpotify=new URLSearchParams(location.search).has('spotify')||!!load('bt-cid','');
+$('srcs').hidden=!withSpotify;if(!withSpotify)set.src='t';
 $('srcT').onclick=()=>{set.src='t';drawSetup()};$('srcS').onclick=()=>{set.src='s';drawSetup()};
 $('modeT').onclick=()=>{set.mode='t';drawSetup()};$('modeS').onclick=()=>{set.mode='s';drawSetup()};
 $('more').onclick=()=>{set.teams.push('Équipe '+(set.teams.length+1));drawSetup()};$('less').onclick=()=>{set.teams.pop();drawSetup()};
