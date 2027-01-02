@@ -267,15 +267,25 @@ $('addForm').onsubmit=attempt(async()=>{await addArtist($('addArtist').value.tri
 let G=load('bt-game',null),last=0,busy=false,lock=null;
 const music=()=>G.src=='s'?spotify:itunes,song=()=>G.songs[G.i],second=()=>song().f?'Film':song().a?'Artiste':''; // nursery rhymes have only a title to find
 const save=()=>store('bt-game',G);
+// second songs of an artist or film go to the end, so they only play when there are not enough others; the artist is ignored for Disney songs (rep)
+const artists=a=>a.split(/,|&|\bfeat\b\.?|\bft\b\.?/i).map(norm).filter(Boolean);
+function onePerArtist(list){
+  const seen=new Set(),first=[],again=[];
+  for(const s of list){
+    const k=[...(s.rep?[]:artists(s.a||'')),...(s.f?['film:'+norm(s.f)]:[])];
+    (k.some(x=>seen.has(x))?again:first).push(s);k.forEach(x=>seen.add(x));
+  }
+  return [...first,...again];
+}
 async function start(){
   $('go').disabled=true;$('go').textContent='Préparation…';
   try{
     let all;
     if(set.src=='s'){if(!tok)throw Error('Connecte-toi d\'abord à Spotify.');const c=set.dev?null:connect();c?.catch(()=>{});all=await spotifySongs();await c}
-    else all=themeList().filter(t=>set.themes.includes(t.k)).flatMap(t=>t.s.map(([a,t,u,c,f])=>({a,t,u,c,f})));
+    else all=themeList().filter(t=>set.themes.includes(t.k)).flatMap(k=>k.s.map(([a,t,u,c,f])=>({a,t,u,c,f,...(f&&k.k!='films'&&{rep:1})})));
     const uniq=[...new Map(all.map(s=>[norm(s.t+s.a.split(',')[0]),s])).values()];
     if(!uniq.length)throw Error(set.src=='s'?'Cette playlist est vide.':'Choisis au moins un thème.');
-    const played=new Set(load('bt-played',[])),mix=shuffled(uniq),songs=[...mix.filter(s=>!played.has(s.u)),...mix.filter(s=>played.has(s.u))].slice(0,set.nb); // songs already heard come last
+    const played=new Set(load('bt-played',[])),mix=shuffled(uniq),songs=onePerArtist([...mix.filter(s=>!played.has(s.u)),...mix.filter(s=>played.has(s.u))]).slice(0,set.nb); // songs already heard come last
     G={src:set.src,mode:set.mode,teams:(set.mode=='s'?['Moi']:set.teams).map((n,i)=>({n:n.trim()||'Équipe '+(i+1),s:0})),songs:shuffled(songs),i:-1};
     next();
   }finally{$('go').disabled=false;$('go').textContent='Commencer'}
